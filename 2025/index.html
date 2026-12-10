@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cozy Holiday Postcard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Inter:wght@400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --deep-navy: #1a1a2e;
+            --warm-amber: #f0a500;
+            --soft-white: #f8f8f8;
+            --forest-green: #2d5a27;
+            --wood-brown: #5d4037;
+            --cat-black: #000000;
+            --floor-wood: #a67c52;
+            --floor-shadow: #8d6540;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--deep-navy);
+            color: var(--soft-white);
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1,
+        h2 {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .scene {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            touch-action: none;
+            image-rendering: pixelated;
+        }
+
+        /* Film Grain Overlay */
+        .scene::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: 9999;
+            mix-blend-mode: overlay;
+        }
+
+        /* Vignette */
+        .scene::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, transparent 50%, rgba(0, 0, 0, 0.6) 100%);
+            pointer-events: none;
+            z-index: 9998;
+        }
+
+        /* Dynamic Lighting Overlay */
+        .dynamic-light-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 90%, rgba(255, 150, 0, 0.15), transparent 60%);
+            pointer-events: none;
+            z-index: 10;
+            animation: lightPulse 4s infinite ease-in-out;
+        }
+
+        @keyframes lightPulse {
+
+            0%,
+            100% {
+                opacity: 0.8;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.05);
+            }
+        }
+
+        /* Cottage Elements */
+        .room {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background:
+                linear-gradient(rgba(26, 26, 46, 0.9), rgba(26, 26, 46, 0.9)),
+                repeating-linear-gradient(45deg, #1a1a2e 0, #1a1a2e 10px, #161625 10px, #161625 20px);
+            /* Subtle wallpaper pattern */
+            border: 20px solid var(--wood-brown);
+            border-image: linear-gradient(to right, #5d4037, #3e2723) 1;
+            box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            padding: 2rem;
+        }
+
+        .floor {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 15%;
+            background:
+                repeating-linear-gradient(to right, transparent 0, transparent 40px, rgba(0, 0, 0, 0.05) 40px, rgba(0, 0, 0, 0.05) 42px),
+                linear-gradient(to bottom, var(--floor-wood), var(--floor-shadow));
+            z-index: 10;
+        }
+
+        /* Window & Snow */
+        .window-container {
+            position: absolute;
+            top: 10%;
+            left: 10%;
+            width: 320px;
+            height: 220px;
+            background: #050510;
+            border: 12px solid #3e2723;
+            outline: 4px solid #2d1b18;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.8), 0 0 15px rgba(255, 165, 0, 0.2);
+            z-index: 2;
+        }
+
+        /* Frost Effect */
+        .window-container::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, transparent 30%, rgba(200, 220, 255, 0.15) 80%, rgba(200, 220, 255, 0.3) 100%);
+            pointer-events: none;
+            mix-blend-mode: screen;
+        }
+
+        .window-frame-vertical {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 8px;
+            height: 100%;
+            background: #3e2723;
+            transform: translateX(-50%);
+        }
+
+        .window-frame-horizontal {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            background: #3e2723;
+            transform: translateY(-50%);
+        }
+
+        #snow-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Fireplace */
+        .fireplace {
+            position: absolute;
+            bottom: 12%;
+            /* Moved up onto the wall */
+            left: 10%;
+            width: 280px;
+            height: 220px;
+            background: #2a2a2a;
+            border: 10px solid #1a1a1a;
+            border-bottom: 20px solid #1a1a1a;
+            /* Base for the fireplace */
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            z-index: 5;
+            box-shadow: 0 10px 40px rgba(240, 165, 0, 0.4);
+        }
+
+        .mantle {
+            position: absolute;
+            top: -15px;
+            width: 110%;
+            height: 20px;
+            background: var(--wood-brown);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .fire-portal {
+            width: 160px;
+            height: 100px;
+            background: #111;
+            border-radius: 60px 60px 0 0;
+            position: relative;
+            overflow: hidden;
+            border: 5px solid #222;
+        }
+
+        .flame {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 80px;
+            background: var(--warm-amber);
+            border-radius: 50% 50% 20% 20%;
+            filter: blur(15px);
+            animation: flicker 0.15s infinite alternate;
+        }
+
+        .logs {
+            position: absolute;
+            bottom: 5px;
+            width: 80px;
+            height: 15px;
+            background: #3e2723;
+            border-radius: 5px;
+            z-index: 6;
+        }
+
+        @keyframes flicker {
+            0% {
+                transform: translateX(-50%) scale(1);
+                opacity: 0.8;
+                background: #f0a500;
+            }
+
+            50% {
+                transform: translateX(-50%) scale(1.1) translateY(-2px);
+                opacity: 0.9;
+                background: #ff5722;
+            }
+
+            100% {
+                transform: translateX(-50%) scale(1.05);
+                opacity: 1;
+                background: #e65100;
+            }
+        }
+
+        /* Christmas Tree */
+        .tree {
+            position: absolute;
+            bottom: 5%;
+            right: 8%;
+            width: 220px;
+            height: 350px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 5;
+        }
+
+        .tree-layer {
+            width: 0;
+            height: 0;
+            border-left: 60px solid transparent;
+            border-right: 60px solid transparent;
+            border-bottom: 100px solid #1b4d18;
+            margin-top: -50px;
+            filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.5));
+        }
+
+        .tree-layer:nth-child(1) {
+            border-left-width: 50px;
+            border-right-width: 50px;
+            border-bottom-width: 80px;
+            z-index: 4;
+        }
+
+        .tree-layer:nth-child(2) {
+            border-left-width: 80px;
+            border-right-width: 80px;
+            border-bottom-width: 120px;
+            z-index: 3;
+        }
+
+        .tree-layer:nth-child(3) {
+            border-left-width: 110px;
+            border-right-width: 110px;
+            border-bottom-width: 160px;
+            z-index: 2;
+        }
+
+        .tree-trunk {
+            width: 40px;
+            height: 60px;
+            background: #3e2723;
+            margin-top: -10px;
+            border-radius: 4px;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.5);
+            z-index: 1;
+        }
+
+        .ornament {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+            /* More blocky for pixel art */
+            background: gold;
+            box-shadow: 0 0 5px gold;
+            animation: blink 2s infinite alternate;
+            z-index: 10;
+            /* Ensure ornaments are on top of tree layers */
+        }
+
+        @keyframes blink {
+            from {
+                opacity: 0.5;
+                transform: scale(0.8);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1.2);
+            }
+        }
+
+        /* Picture Frame */
+        .picture-frame {
+            position: absolute;
+            top: 15%;
+            left: 45%;
+            width: 100px;
+            height: 130px;
+            background: #222;
+            border: 8px solid #f0ca00;
+            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.5);
+            z-index: 2;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .carousel-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+        }
+
+        .carousel-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+            image-rendering: pixelated;
+        }
+
+        .carousel-image.active {
+            opacity: 1;
+        }
+
+        /* Cat */
+        .cat {
+            position: absolute;
+            bottom: 30px;
+            /* Positioned on the floor */
+            left: 0;
+            width: 60px;
+            height: 35px;
+            /* Pure Black Cat */
+            background: var(--cat-black);
+            background-size: 100% 100%;
+            border-radius: 4px;
+            /* Blockier for pixel art */
+            cursor: pointer;
+            z-index: 100;
+            transform-origin: center bottom;
+            transform: translate3d(50vw, 0, 0);
+            transition: transform 0.1s linear;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+            outline: none;
+        }
+
+        .cat:focus-visible {
+            box-shadow: 0 0 0 3px var(--warm-amber), 0 5px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .cat.sleeping {
+            /* Sleeping position relative to start */
+            transform: translate3d(50vw, 0, 0) scale(0.9) rotate(-5deg);
+            filter: brightness(0.7);
+            transition: transform 0.3s ease-out;
+        }
+
+        .cat.walking .leg-1,
+        .cat.walking .leg-3 {
+            animation: walk 0.2s infinite alternate;
+        }
+
+        .cat.walking .leg-2,
+        .cat.walking .leg-4 {
+            animation: walk 0.2s infinite alternate-reverse;
+        }
+
+        @keyframes walk {
+            0% {
+                transform: translateY(0);
+            }
+
+            100% {
+                transform: translateY(-4px);
+            }
+        }
+
+        .cat.ready {
+            animation: wobble 1s infinite ease-in-out;
+        }
+
+        @keyframes wobble {
+
+            0%,
+            100% {
+                transform: scale(1) rotate(0deg);
+            }
+
+            25% {
+                transform: scale(1.05) rotate(-2deg);
+            }
+
+            75% {
+                transform: scale(1.05) rotate(2deg);
+            }
+        }
+
+        .cat::after {
+            content: '';
+            position: absolute;
+            top: 10px;
+            right: 8px;
+            width: 12px;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            opacity: 0.3;
+        }
+
+        .cat-head {
+            position: absolute;
+            top: -15px;
+            right: -5px;
+            width: 32px;
+            height: 32px;
+            background: var(--cat-black);
+            border-radius: 50%;
+        }
+
+        .cat-ear {
+            position: absolute;
+            top: -8px;
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-bottom: 12px solid var(--cat-black);
+        }
+
+        .cat-ear.left {
+            left: 4px;
+            transform: rotate(-15deg);
+        }
+
+        .cat-ear.right {
+            right: 4px;
+            transform: rotate(15deg);
+        }
+
+        .cat-tail {
+            position: absolute;
+            left: -15px;
+            bottom: 5px;
+            width: 25px;
+            height: 8px;
+            background: var(--cat-black);
+            border-radius: 10px;
+            transform-origin: right center;
+            animation: tailWag 2s infinite ease-in-out;
+        }
+
+        @keyframes tailWag {
+
+            0%,
+            100% {
+                transform: rotate(0deg);
+            }
+
+            50% {
+                transform: rotate(-20deg);
+            }
+        }
+
+        .cat-leg {
+            position: absolute;
+            bottom: -5px;
+            width: 8px;
+            height: 12px;
+            background: var(--cat-black);
+            border-radius: 4px;
+        }
+
+        .leg-1 {
+            left: 10px;
+        }
+
+        .leg-2 {
+            left: 20px;
+        }
+
+        .leg-3 {
+            right: 10px;
+        }
+
+        .leg-4 {
+            right: 20px;
+        }
+
+        /* Content Modal */
+        .content {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            width: 90%;
+            max-width: 400px;
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 3rem 2rem;
+            border-radius: 20px;
+            border: 2px solid var(--warm-amber);
+            z-index: 10000;
+            display: none;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 100px rgba(0, 0, 0, 0.8), 0 0 30px rgba(240, 165, 0, 0.3);
+            text-align: center;
+        }
+
+        .content.active {
+            display: block;
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 9999;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .modal-overlay.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .content h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--warm-amber);
+        }
+
+        .links {
+            margin-top: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .links a {
+            color: var(--soft-white);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            transition: background 0.3s;
+            text-align: center;
+        }
+
+        .links a:hover {
+            background: var(--warm-amber);
+            color: var(--deep-navy);
+            transform: translateY(-2px);
+        }
+
+        /* Buttons */
+        .btn-open {
+            position: absolute;
+            top: 15%;
+            left: 5%;
+            padding: 1rem 2rem;
+            background: var(--warm-amber);
+            color: var(--deep-navy);
+            border: none;
+            border-radius: 10px;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 60;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(240, 165, 0, 0.4);
+        }
+
+        .btn-open:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(240, 165, 0, 0.6);
+        }
+
+        .btn-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: var(--soft-white);
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: color 0.3s;
+        }
+
+        .btn-close:hover {
+            color: var(--warm-amber);
+        }
+
+
+        /* Mouse */
+        .mouse {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            width: 15px;
+            height: 10px;
+            background: #a1a1a1;
+            border-radius: 4px;
+            z-index: 95;
+            transition: transform 0.2s ease-out;
+        }
+
+        .mouse::after {
+            content: '';
+            position: absolute;
+            right: -8px;
+            top: 4px;
+            width: 10px;
+            height: 2px;
+            background: #ffb6c1;
+            border-radius: 2px;
+        }
+
+        .mouse-head {
+            position: absolute;
+            left: -2px;
+            top: -2px;
+            width: 8px;
+            height: 8px;
+            background: #a1a1a1;
+            border-radius: 2px;
+        }
+
+        /* Mobile specific adjustments */
+        @media (max-width: 768px) {
+            .btn-open {
+                top: 5%;
+                left: 50%;
+                transform: translateX(-50%);
+                font-size: 1rem;
+                padding: 0.8rem 1.5rem;
+            }
+
+            .content {
+                width: 95%;
+                padding: 2rem 1rem;
+            }
+
+            .window-container {
+                width: 150px;
+                height: 100px;
+                top: 35%;
+                left: 5%;
+            }
+
+            .fireplace {
+                left: 5%;
+                width: 150px;
+                bottom: 12%;
+            }
+
+            .picture-frame {
+                left: 50%;
+                top: 35%;
+                width: 60px;
+                height: 80px;
+            }
+
+            .tree {
+                right: 2%;
+                width: 120px;
+                bottom: 15%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="scene">
+        <div class="room">
+            <div class="dynamic-light-overlay"></div>
+            <div class="floor"></div>
+
+            <div class="window-container">
+                <div class="window-frame-vertical"></div>
+                <div class="window-frame-horizontal"></div>
+                <canvas id="snow-canvas"></canvas>
+            </div>
+
+            <div class="modal-overlay" id="modal-overlay"></div>
+            <button class="btn-open" id="btn-open">Open Greeting</button>
+
+            <div class="picture-frame">
+                <div class="carousel-container" id="carousel">
+                    <img src="photo1.png" class="carousel-image active">
+                    <img src="photo2.png" class="carousel-image">
+                    <img src="photo3.png" class="carousel-image">
+                </div>
+            </div>
+
+            <div class="content" id="holiday-content">
+                <button class="btn-close" id="btn-close">&times;</button>
+                <h1>Happy Holidays</h1>
+                <p>Wishing you a cozy winter season filled with warmth and joy.</p>
+                <div class="links">
+                    <a href="#" id="holiday-letter">Holiday Letter (PDF)</a>
+                    <a href="#" id="photo-album">Photo Album</a>
+                </div>
+            </div>
+
+            <div class="fireplace">
+                <div class="mantle"></div>
+                <div class="fire-portal">
+                    <div class="flame"></div>
+                </div>
+                <div class="logs"></div>
+            </div>
+
+            <div class="tree">
+                <div class="tree-layer"></div>
+                <div class="tree-layer"></div>
+                <div class="tree-layer"></div>
+                <div class="tree-trunk"></div>
+                <!-- Ornaments -->
+                <div class="ornament" style="top: 15%; left: 48%;"></div>
+                <div class="ornament" style="top: 35%; left: 35%; background: #ff0000; box-shadow: 0 0 10px #ff0000;">
+                </div>
+                <div class="ornament" style="top: 40%; left: 60%; background: #00ff00; box-shadow: 0 0 10px #00ff00;">
+                </div>
+                <div class="ornament" style="top: 55%; left: 25%;"></div>
+                <div class="ornament" style="top: 60%; left: 70%; background: #ff0000; box-shadow: 0 0 10px #ff0000;">
+                </div>
+                <div class="ornament" style="top: 58%; left: 48%; background: #00ff00; box-shadow: 0 0 10px #00ff00;">
+                </div>
+            </div>
+
+
+            <div class="cat sleeping" id="cat">
+                <div class="cat-tail"></div>
+                <div class="cat-head">
+                    <div class="cat-ear left"></div>
+                    <div class="cat-ear right"></div>
+                </div>
+                <div class="cat-leg leg-1"></div>
+                <div class="cat-leg leg-2"></div>
+                <div class="cat-leg leg-3"></div>
+                <div class="cat-leg leg-4"></div>
+            </div>
+
+            <div class="mouse" id="mouse">
+                <div class="mouse-head"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Snow Animation (V2 Depth)
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height, snowflakes;
+
+        function initSnow() {
+            width = canvas.width = canvas.offsetWidth;
+            height = canvas.height = canvas.offsetHeight;
+            snowflakes = [];
+            const count = 80;
+
+            for (let i = 0; i < count; i++) {
+                // Layer logic: 0 = far, 1 = mid, 2 = close
+                const layer = Math.random();
+                let r, v, o;
+
+                if (layer < 0.5) { // Far layer (50%)
+                    r = Math.random() * 1 + 0.5;
+                    v = Math.random() * 0.5 + 0.2;
+                    o = 0.5;
+                } else if (layer < 0.8) { // Mid layer (30%)
+                    r = Math.random() * 1.5 + 1;
+                    v = Math.random() * 1 + 0.5;
+                    o = 0.8;
+                } else { // Close layer (20%)
+                    r = Math.random() * 2 + 2;
+                    v = Math.random() * 1.5 + 1;
+                    o = 1.0;
+                }
+
+                snowflakes.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: r,
+                    v: v,
+                    o: o,
+                    sway: Math.random() * 0.02 // Sway frequency
+                });
+            }
+        }
+
+        function drawSnow() {
+            ctx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < snowflakes.length; i++) {
+                let f = snowflakes[i];
+                ctx.fillStyle = `rgba(255, 255, 255, ${f.o})`;
+                ctx.beginPath();
+                ctx.moveTo(f.x, f.y);
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true);
+                ctx.fill();
+            }
+            moveSnow();
+        }
+
+        function moveSnow() {
+            for (let i = 0; i < snowflakes.length; i++) {
+                let f = snowflakes[i];
+                f.y += f.v;
+                f.x += Math.sin(f.y * f.sway) * 0.3; // Gentle sine wave sway
+
+                if (f.y > height) {
+                    f.y = -5;
+                    f.x = Math.random() * width;
+                }
+                if (f.x > width) f.x = 0;
+                if (f.x < 0) f.x = width;
+            }
+        }
+
+        function animateSnow() {
+            drawSnow();
+            requestAnimationFrame(animateSnow);
+        }
+
+        window.addEventListener('resize', initSnow);
+        initSnow();
+        animateSnow();
+
+        // Cat & Mouse Logic (Pixel Art Polish)
+        const cat = document.getElementById('cat');
+        const mouse = document.getElementById('mouse');
+        cat.setAttribute('tabindex', '0');
+
+        let targetX = window.innerWidth / 2;
+        let currentX = window.innerWidth / 2;
+
+        let mouseX = Math.random() * window.innerWidth;
+        let mouseTargetX = mouseX;
+
+        let active = false;
+        let velocityX = 0;
+
+        function wakeUp() {
+            if (!active) {
+                active = true;
+                cat.classList.remove('sleeping');
+                cat.classList.add('ready');
+                setTimeout(() => {
+                    cat.classList.remove('ready');
+                }, 500);
+            }
+        }
+
+        cat.addEventListener('mousedown', wakeUp);
+        cat.addEventListener('touchstart', (e) => {
+            wakeUp();
+            e.preventDefault();
+        }, { passive: false });
+
+        cat.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                wakeUp();
+            }
+        });
+
+        function updateMouse() {
+            // Mouse wanders randomly along the floor
+            if (active && Math.random() < 0.02) {
+                mouseTargetX = Math.random() * (window.innerWidth - 40) + 20;
+            }
+
+            mouseX += (mouseTargetX - mouseX) * 0.03;
+
+            // Mouse runs away if cat is close
+            const dx = mouseX - currentX;
+            if (active && Math.abs(dx) < 100) {
+                mouseTargetX = dx > 0 ? window.innerWidth - 50 : 50;
+            }
+
+            // Keep mouse on screen
+            mouseX = Math.max(10, Math.min(window.innerWidth - 25, mouseX));
+
+            mouse.style.transform = `translate3d(${mouseX}px, 0, 0) scaleX(${mouseTargetX > mouseX ? -1 : 1})`;
+        }
+
+        function updateCat() {
+            if (active && !cat.classList.contains('ready')) {
+                // Cat follows the mouse
+                targetX = mouseX;
+
+                const dx = targetX - currentX;
+                const friction = 0.90; // Increased friction for more control
+                const acceleration = 0.02; // Reduced acceleration to slow the cat down
+
+                velocityX += dx * acceleration;
+                velocityX *= friction;
+
+                currentX += velocityX;
+
+                // SCREEN BOUNDARIES
+                const padding = 20;
+                if (currentX < padding) {
+                    currentX = padding;
+                    velocityX = 0;
+                } else if (currentX > window.innerWidth - padding - 60) {
+                    currentX = window.innerWidth - padding - 60;
+                    velocityX = 0;
+                }
+
+                // Apply transforms
+                const tilt = velocityX * 0.2;
+                const direction = velocityX > 0 ? 1 : -1;
+                const walking = Math.abs(velocityX) > 0.5 ? 'walking' : '';
+
+                cat.className = `cat ${walking}`;
+                // Keep cat on the floor
+                cat.style.transform = `translate3d(${currentX}px, 0, 0) rotate(${tilt}deg) scaleX(${direction})`;
+            }
+
+            updateMouse();
+            requestAnimationFrame(updateCat);
+        }
+
+        // Modal Logic
+        const btnOpen = document.getElementById('btn-open');
+        const btnClose = document.getElementById('btn-close');
+        const overlay = document.getElementById('modal-overlay');
+        const content = document.getElementById('holiday-content');
+
+        function toggleModal(show) {
+            if (show) {
+                content.classList.add('active');
+                overlay.classList.add('active');
+            } else {
+                content.classList.remove('active');
+                overlay.classList.remove('active');
+            }
+        }
+
+        btnOpen.addEventListener('click', () => toggleModal(true));
+        btnClose.addEventListener('click', () => toggleModal(false));
+        overlay.addEventListener('click', () => toggleModal(false));
+
+        // Carousel Logic
+        let currentPhoto = 0;
+        const photos = document.querySelectorAll('.carousel-image');
+
+        function rotateCarousel() {
+            photos[currentPhoto].classList.remove('active');
+            currentPhoto = (currentPhoto + 1) % photos.length;
+            photos[currentPhoto].classList.add('active');
+        }
+
+        setInterval(rotateCarousel, 5000); // Rotate every 5 seconds
+
+        updateCat();
+    </script>
+</body>
+
+</html>
