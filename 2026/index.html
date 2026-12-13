@@ -6,7 +6,10 @@
     <title>O'Connor Family Holidays 2026 — 8-Bit Cozy Living Room</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Inter:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    </noscript>
     <style>
         :root {
             --bg-void: #0d0b14;
@@ -449,9 +452,108 @@
             align-items: center;
             justify-content: center;
         }
+
+        /* Mobile / Small-Screen Domain & Laptop Suggestion Banner */
+        .mobile-domain-banner {
+            display: none;
+            width: 100%;
+            max-width: 1060px;
+            background: #191524;
+            border: 3px solid var(--gold);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7);
+        }
+
+        .mobile-banner-text {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .mobile-banner-domain {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.56rem;
+            color: var(--gold);
+            word-break: break-all;
+            line-height: 1.4;
+        }
+
+        .mobile-banner-sub {
+            font-family: 'VT323', monospace;
+            font-size: 1.2rem;
+            color: var(--cream);
+            line-height: 1.15;
+        }
+
+        @media (max-width: 760px) {
+            .mobile-domain-banner {
+                display: flex;
+            }
+        }
+
+        /* Retro CRT Boot / Fallback Loading Overlay */
+        .boot-loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: #0d0a16;
+            z-index: 8;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 16px;
+            text-align: center;
+            transition: opacity 0.28s ease;
+        }
+
+        .boot-loading-overlay.loaded {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .boot-loading-title {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.72rem;
+            color: var(--gold);
+            letter-spacing: 1px;
+            line-height: 1.6;
+        }
+
+        .boot-loading-sub {
+            font-family: 'VT323', monospace;
+            font-size: 1.35rem;
+            color: var(--muted);
+        }
+
+        .boot-fallback-links {
+            display: none;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .boot-fallback-links.visible {
+            display: flex;
+        }
     </style>
 </head>
 <body>
+
+    <div class="mobile-domain-banner" id="mobile-domain-banner">
+        <div class="mobile-banner-text">
+            <div class="mobile-banner-domain">holidays2026.albertoconnor.ca</div>
+            <div class="mobile-banner-sub">Best played on a laptop or desktop — or tap SKIP TO CARD below for the letter &amp; photos.</div>
+        </div>
+        <button class="pixel-btn active-toggle" id="btn-copy-domain" style="flex-shrink: 0;">COPY LINK</button>
+    </div>
 
     <div class="arcade-cabinet">
         <div class="top-bar">
@@ -472,6 +574,20 @@
 
         <div class="screen-frame" id="screen-frame">
             <canvas id="room-canvas" width="320" height="180"></canvas>
+            <div class="boot-loading-overlay" id="boot-loading-overlay">
+                <div class="boot-loading-title" id="boot-loading-title">LOADING HOLIDAYS 2026...</div>
+                <div class="boot-loading-sub" id="boot-loading-sub">Warming up the 8-bit fireplace</div>
+                <div class="boot-fallback-links" id="boot-fallback-links">
+                    <a class="pixel-btn primary" href="holiday-letter-2026.pdf" target="_blank" rel="noopener">READ 2026 LETTER (PDF) ↗</a>
+                    <a class="pixel-btn active-toggle" href="https://mustard.synology.me:5421/mo/sharing/BMjXSLn0j" target="_blank" rel="noopener">2026 PHOTO ALBUM ↗</a>
+                </div>
+                <noscript>
+                    <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px;">
+                        <a class="pixel-btn primary" href="holiday-letter-2026.pdf" target="_blank" rel="noopener">READ 2026 LETTER (PDF) ↗</a>
+                        <a class="pixel-btn active-toggle" href="https://mustard.synology.me:5421/mo/sharing/BMjXSLn0j" target="_blank" rel="noopener">2026 PHOTO ALBUM ↗</a>
+                    </div>
+                </noscript>
+            </div>
             <div class="crt-overlay" id="crt-overlay"></div>
             <div class="hotspot-label" id="hotspot-label">INSPECT</div>
         </div>
@@ -590,8 +706,11 @@
         // 1. LOW-RES PIXEL ART ENGINE (320 x 180 NATIVE CANVAS)
         // =========================================================================
         const canvas = document.getElementById('room-canvas');
-        const ctx = canvas.getContext('2d', { alpha: false });
-        ctx.imageSmoothingEnabled = false;
+        // Standard 2D context (avoids iOS WKWebView / Firefox Focus '{ alpha: false }' black-canvas bug)
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+            ctx.imageSmoothingEnabled = false;
+        }
 
         const W = 320;
         const H = 180;
@@ -2713,18 +2832,25 @@
 
                 ctx.fillStyle = '#5c382c';
                 ctx.font = '18px "Press Start 2P", monospace';
-                ctx.fillText('THE END', W / 2 + 2, H / 2 - 28 + 2);
+                ctx.fillText('THE END', W / 2 + 2, 44 + 2);
 
                 ctx.fillStyle = PAL.gold;
-                ctx.fillText('THE END', W / 2, H / 2 - 28);
+                ctx.fillText('THE END', W / 2, 44);
+
+                // Tasteful cinema credit line beneath THE END
+                px(W / 2 - 96, 61, 192, 1, 'rgba(244, 180, 27, 0.28)');
+                ctx.fillStyle = '#d9a441';
+                ctx.font = '6px "Press Start 2P", monospace';
+                ctx.fillText('A DAD, RILEY, AND GEMINI JOINT', W / 2, 70);
+                px(W / 2 - 96, 78, 192, 1, 'rgba(244, 180, 27, 0.28)');
 
                 ctx.fillStyle = PAL.cream;
                 ctx.font = '7px "Press Start 2P", monospace';
-                ctx.fillText('MEOW MEOW MEOW // HOLIDAYS 2026', W / 2, H / 2 - 4);
+                ctx.fillText('MEOW MEOW MEOW // HOLIDAYS 2026', W / 2, 92);
 
                 if (t >= 332) {
                     // Primary 8-Bit Button: VIEW HOLIDAY LETTER (opens Postcard & Letter Modal)
-                    const bx = 72, by = 108, bw = 176, bh = 24;
+                    const bx = 72, by = 110, bw = 176, bh = 24;
                     const pulse = ((tick >> 4) & 1);
                     px(bx - 2, by + 2, bw + 4, bh, 'rgba(0, 0, 0, 0.7)');
                     px(bx, by, bw, bh, cutscene.hoverCardBtn ? '#fff6d6' : PAL.gold);
@@ -2738,7 +2864,7 @@
                     // Secondary affordance: return straight to the living room
                     ctx.fillStyle = cutscene.hoverCloseBtn ? PAL.cream : '#9b92a8';
                     ctx.font = '6px "Press Start 2P", monospace';
-                    ctx.fillText('[ BACK TO LIVING ROOM ]', W / 2, 152);
+                    ctx.fillText('[ BACK TO LIVING ROOM ]', W / 2, 154);
                 }
                 ctx.textAlign = 'left';
             }
@@ -3861,8 +3987,8 @@
                 hotspotLabel.classList.remove('visible');
                 if (cutscene.timer >= 332) {
                     const { x, y } = getCanvasCoords(e);
-                    cutscene.hoverCardBtn = (x >= 72 && x <= 248 && y >= 108 && y <= 132);
-                    cutscene.hoverCloseBtn = (!cutscene.hoverCardBtn && x >= 76 && x <= 244 && y >= 144 && y <= 162);
+                    cutscene.hoverCardBtn = (x >= 72 && x <= 248 && y >= 108 && y <= 135);
+                    cutscene.hoverCloseBtn = (!cutscene.hoverCardBtn && x >= 76 && x <= 244 && y >= 145 && y <= 164);
                     screenFrame.style.cursor = (cutscene.hoverCardBtn || cutscene.hoverCloseBtn) ? 'pointer' : 'default';
                 } else {
                     cutscene.hoverCardBtn = false;
@@ -3896,12 +4022,12 @@
             if (cutscene.active) {
                 if (cutscene.timer >= 332) {
                     const { x, y } = getCanvasCoords(e);
-                    if (x >= 72 && x <= 248 && y >= 108 && y <= 132) {
+                    if (x >= 72 && x <= 248 && y >= 108 && y <= 135) {
                         cutscene.active = false;
                         cutscene.hoverCardBtn = false;
                         cutscene.hoverCloseBtn = false;
                         openCardModal();
-                    } else if (x >= 76 && x <= 244 && y >= 142 && y <= 164) {
+                    } else if (x >= 76 && x <= 244 && y >= 145 && y <= 164) {
                         cutscene.active = false;
                         cutscene.hoverCardBtn = false;
                         cutscene.hoverCloseBtn = false;
@@ -3964,12 +4090,19 @@
         let windLfoNode = null;
 
         function initAudioContext() {
-            if (!audioCtx) {
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                audioCtx = new AudioContextClass();
-            }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume();
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContextClass) return;
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    const p = audioCtx.resume();
+                    if (p && typeof p.catch === 'function') p.catch(() => {});
+                }
+            } catch (e) {
+                // Strict privacy browsers (e.g. Firefox Focus / Fingerprinting Protection) may block Web Audio
+                audioCtx = null;
             }
         }
 
@@ -4061,20 +4194,22 @@
 
         function playChipTone(freq, durationMs, type = 'square', gainVal = 0.045) {
             if (!audioCtx || !freq) return;
-            const now = audioCtx.currentTime;
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, now);
+            try {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
 
-            gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + (durationMs / 1000) * 0.92);
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + (durationMs / 1000) * 0.92);
 
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(now);
-            osc.stop(now + durationMs / 1000);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + durationMs / 1000);
+            } catch (e) {}
         }
 
         function startSequencer() {
@@ -4717,12 +4852,60 @@
             renderNekoPhoto();
         });
 
-        // Main 30fps Retro Render Loop
+        // Mobile Banner Copy-Link Helper
+        const copyDomainBtn = document.getElementById('btn-copy-domain');
+        if (copyDomainBtn) {
+            copyDomainBtn.addEventListener('click', () => {
+                const url = 'https://holidays2026.albertoconnor.ca';
+                const markCopied = () => {
+                    copyDomainBtn.textContent = 'COPIED';
+                    setTimeout(() => { copyDomainBtn.textContent = 'COPY LINK'; }, 2000);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(url).then(markCopied).catch(() => {
+                        window.prompt('Copy link:', url);
+                    });
+                } else {
+                    window.prompt('Copy link:', url);
+                }
+            });
+        }
+
+        // Main 30fps Retro Render Loop + Boot Loading Overlay Dismissal
+        const bootOverlay = document.getElementById('boot-loading-overlay');
+        let bootDismissed = false;
         let lastFrameTime = 0;
+
+        if (!ctx && bootOverlay) {
+            const titleEl = document.getElementById('boot-loading-title');
+            const subEl = document.getElementById('boot-loading-sub');
+            const linksEl = document.getElementById('boot-fallback-links');
+            if (titleEl) titleEl.textContent = 'HOLIDAYS 2026';
+            if (subEl) subEl.textContent = 'Canvas graphics are blocked in this browser — open the letter or album directly:';
+            if (linksEl) linksEl.classList.add('visible');
+        }
+
+        function dismissBootOverlay() {
+            if (bootDismissed) return;
+            bootDismissed = true;
+            if (bootOverlay) {
+                setTimeout(() => {
+                    bootOverlay.classList.add('loaded');
+                }, 180);
+            }
+        }
+
         function loop(ts) {
+            if (!ctx) return;
             if (ts - lastFrameTime >= 33) {
                 lastFrameTime = ts;
-                renderScene();
+                try {
+                    renderScene();
+                    dismissBootOverlay();
+                } catch (err) {
+                    const linksEl = document.getElementById('boot-fallback-links');
+                    if (linksEl) linksEl.classList.add('visible');
+                }
             }
             requestAnimationFrame(loop);
         }
