@@ -90,7 +90,13 @@
         .controls-bar {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 6px;
+        }
+
+        .controls-bar .pixel-btn {
+            font-size: 0.58rem;
+            padding: 7px 9px;
+            white-space: nowrap;
         }
 
         .pixel-btn {
@@ -421,6 +427,28 @@
             flex-wrap: wrap;
             gap: 8px;
         }
+        #card-modal .photo-viewport {
+            aspect-ratio: 3 / 4;
+            max-width: 268px;
+        }
+
+        #card-modal .photo-controls {
+            justify-content: center;
+        }
+
+        .letter-actions-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        a.pixel-btn {
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
     </style>
 </head>
 <body>
@@ -433,12 +461,11 @@
             </div>
             <div class="controls-bar">
                 <button class="pixel-btn primary" id="btn-open-card">SKIP TO CARD</button>
-                <button class="pixel-btn active-toggle" id="btn-replay-cutscene" style="display: none;">REPLAY CUTSCENE</button>
-                <button class="pixel-btn" id="btn-scene">SCENE: 1/3 FRONT</button>
+                <button class="pixel-btn active-toggle" id="btn-replay-cutscene" style="display: none;">REPLAY</button>
+                <button class="pixel-btn" id="btn-scene">SCENE: 1/3</button>
                 <button class="pixel-btn active-toggle" id="btn-cat">CAT: WILLOW</button>
                 <button class="pixel-btn" id="btn-music">MUSIC: OFF</button>
-                <button class="pixel-btn" id="btn-track">TRACK: 1/3</button>
-                <button class="pixel-btn" id="btn-fire-sfx">WIND SFX: OFF</button>
+                <button class="pixel-btn" id="btn-fire-sfx">SFX: OFF</button>
                 <button class="pixel-btn active-toggle" id="btn-crt">CRT: ON</button>
             </div>
         </div>
@@ -466,13 +493,11 @@
         <div class="postcard-modal">
             <div class="postcard-left">
                 <div class="photo-viewport">
-                    <canvas id="photo-canvas" width="320" height="240"></canvas>
+                    <img id="postcard-photo-img" src="family-2026.jpg" alt="Holidays 2026 — Albert &amp; Riley">
                 </div>
-                <div class="photo-caption" id="photo-caption">Memory #1 — Winter Adventures</div>
+                <div class="photo-caption" id="photo-caption">Holidays 2026 — Albert &amp; Riley</div>
                 <div class="photo-controls">
-                    <button class="pixel-btn" id="btn-prev-photo">&lt; PREV</button>
-                    <button class="pixel-btn" id="btn-pixel-filter">MODE: 16-BIT PIXEL</button>
-                    <button class="pixel-btn" id="btn-next-photo">NEXT &gt;</button>
+                    <a class="pixel-btn active-toggle" href="https://mustard.synology.me:5421/mo/sharing/BMjXSLn0j" target="_blank" rel="noopener">2026 PHOTO ALBUM ↗</a>
                 </div>
             </div>
             <div class="postcard-right">
@@ -489,10 +514,13 @@
                     <p>This year has been full of theater shows, Warrior Cats graphic novels, Roblox creations, swims, and cozy nights in while the snow piles up outside.</p>
                     <p>May your winter be warm, your playlists full of good tunes, and your January unhurried.</p>
                     <div class="letter-signoff">— Albert, Riley, Helix &amp; Willow</div>
+                    <div class="letter-actions-bar">
+                        <a class="pixel-btn primary" href="holiday-letter-2026.pdf" target="_blank" rel="noopener">READ 2026 HOLIDAY LETTER (PDF) ↗</a>
+                    </div>
                 </div>
                 <div class="modal-footer">
-                    <span style="font-size:1.1rem;color:var(--muted);">Tip: Toggle "MODE" on the left for crisp vs. 16-bit photos</span>
-                    <button class="pixel-btn primary" id="btn-close-card">BACK TO LIVING ROOM</button>
+                    <span style="font-size:1.1rem;color:var(--muted);">Opens the 2026 Holiday Letter PDF in a new tab</span>
+                    <button class="pixel-btn" id="btn-close-card">BACK TO LIVING ROOM</button>
                 </div>
             </div>
         </div>
@@ -655,7 +683,7 @@
 
         // Squirrel & Holiday Letter State Machine (Screens 1 & 2)
         const squirrel = {
-            x: 82,
+            x: 120,
             y: 36,
             startX: 186,
             startY: 22,
@@ -733,10 +761,10 @@
         const willow = {
             id: 'willow',
             name: 'Willow',
-            x: 82,
-            y: 150,
-            targetX: 82,
-            targetY: 150,
+            x: 114,
+            y: 152,
+            targetX: 114,
+            targetY: 152,
             dir: 1,
             state: 'sitting', // 'sleeping' | 'sitting' | 'walking' | 'happy'
             timer: 0,
@@ -781,6 +809,65 @@
         let giftBounce = [0, 0, 0, 0];
         let outdoorLightMode = 0; // 0 = Warm Amber & Gold, 1 = Festive Multi-Color, 2 = Candy Cane & Twinkle
         let cardinalHopTimer = 0;
+        let dormerLightOn = true;
+        let sideWindowMode = 0; // 0 = Warm Candles, 1 = Festive Holiday Twinkle, 2 = Snuffed Out with Smoke
+        let sideWindowSmokeTimer = 0;
+        const doorEntrySequence = {
+            active: false,
+            catId: null,
+            pauseTimer: 0
+        };
+
+        function startBackDoorEntry(cat) {
+            if (!backDoorOpen) return;
+            doorEntrySequence.active = true;
+            doorEntrySequence.catId = cat.id;
+            doorEntrySequence.pauseTimer = 0;
+
+            const wps = [];
+            if (cat.y <= 30 && cat.x >= 224) {
+                // Currently up on garage roof: hop back to overhang and climb down first
+                wps.push({ x: 240, y: 15 });
+                wps.push({ x: 200, y: 21, jump: true });
+                wps.push({ x: 122, y: 21 });
+                wps.push({ x: 122, y: 134 });
+            } else if (cat.y < 118 && cat.x < 146) {
+                // Currently on overhang or climb structure: climb down to patio first
+                if (Math.abs(cat.x - 122) > 4) {
+                    wps.push({ x: 122, y: cat.y });
+                }
+                wps.push({ x: 122, y: 134 });
+            }
+
+            // Walk to foot of back steps, then climb up the 4 concrete steps to the threshold
+            if (wps.length > 0 || Math.abs(cat.x - 168) > 10 || cat.y > 138) {
+                wps.push({ x: 168, y: 138 });
+            }
+            if (cat.y > 122 || wps.length > 0) {
+                wps.push({ x: 168, y: 122 });
+            }
+            if (cat.y > 108 || wps.length > 0) {
+                wps.push({ x: 168, y: 108 });
+            }
+            wps.push({ x: 168, y: 98 });
+
+            cat.waypoints = wps;
+            const first = cat.waypoints.shift();
+            if (first.jump) {
+                startCatParabolicJump(cat, first.x, first.y);
+            } else {
+                cat.isJumping = false;
+                cat.targetX = first.x;
+                cat.targetY = first.y;
+                cat.state = 'walking';
+                cat.timer = 0;
+            }
+            sfxBlip(620);
+            say(
+                `${cat.name.toUpperCase()} HEADS INSIDE`,
+                `${cat.name} trots up the snowy concrete steps toward the warm open back door.`
+            );
+        }
 
         // Snow Pawprints left behind on the driveway in Screens 1 & 2
         const pawprints = [];
@@ -814,13 +901,10 @@
 
             const btnScene = document.getElementById('btn-scene');
             const btnCard = document.getElementById('btn-open-card');
-            const sceneLabels = {
-                1: 'SCENE: 1/3 FRONT',
-                2: 'SCENE: 2/3 BACK',
-                3: 'SCENE: 3/3 INSIDE'
-            };
-            if (btnScene) btnScene.textContent = sceneLabels[currentScreen];
-            if (btnCard) btnCard.textContent = currentScreen === 3 ? 'OPEN POSTCARD' : 'SKIP TO CARD';
+            if (btnScene) btnScene.textContent = `SCENE: ${currentScreen}/3`;
+            if (btnCard) btnCard.textContent = currentScreen === 3 ? 'POSTCARD' : 'SKIP TO CARD';
+            doorEntrySequence.active = false;
+            doorEntrySequence.pauseTimer = 0;
             updateAmbientAudioForScreen();
 
             if (currentScreen === 1) {
@@ -830,9 +914,9 @@
                         helix.x = 280; helix.y = 156; helix.targetX = 266; helix.targetY = 156; helix.dir = -1; helix.state = 'walking';
                     }
                 } else {
-                    willow.x = 82; willow.y = 150; willow.targetX = 82; willow.targetY = 150; willow.dir = 1; willow.state = 'sitting';
+                    willow.x = 114; willow.y = 152; willow.targetX = 114; willow.targetY = 152; willow.dir = 1; willow.state = 'sitting';
                     if (helixJoined) {
-                        helix.x = 58; helix.y = 154; helix.targetX = 58; helix.targetY = 154; helix.dir = 1; helix.state = 'sitting';
+                        helix.x = 88; helix.y = 156; helix.targetX = 88; helix.targetY = 156; helix.dir = 1; helix.state = 'sitting';
                     }
                 }
                 say(
@@ -911,10 +995,10 @@
             {
                 id: 'mailbox',
                 label: 'MAILBOX',
-                x: 122, y: 88, w: 26, h: 22,
+                x: 156, y: 88, w: 28, h: 22,
                 onClick: () => {
                     if (!squirrel.letterStolen && squirrel.state === 'perched') {
-                        willow.targetX = 112;
+                        willow.targetX = 144;
                         willow.targetY = 142;
                         willow.state = 'walking';
                         triggerSquirrelSteal();
@@ -927,23 +1011,23 @@
             {
                 id: 'squirrelBranch',
                 label: 'SQUIRREL',
-                x: 76, y: 28, w: 22, h: 18,
+                x: 112, y: 28, w: 22, h: 18,
                 onClick: () => {
                     if (!squirrel.letterStolen && squirrel.state === 'perched') {
                         triggerSquirrelSteal();
                     } else {
                         sfxBlip(480);
-                        say('OVERHANGING BRANCH', 'A little puff of snow falls from the branch where the squirrel was perched.');
+                        say('OVERHANGING BRANCH', 'A little puff of snow falls from the maple bough where the squirrel was perched.');
                     }
                 }
             },
             {
                 id: 'cardinal',
                 label: 'WINTER CARDINAL',
-                x: 33, y: 18, w: 14, h: 14,
+                x: 59, y: 20, w: 14, h: 14,
                 onClick: () => {
                     cardinalHopTimer = 24;
-                    spawnParticle(38, 18, 'note');
+                    spawnParticle(64, 20, 'note');
                     initAudioContext();
                     playChipTone(880, 75, 'triangle', 0.045);
                     setTimeout(() => playChipTone(1174.66, 120, 'triangle', 0.045), 85);
@@ -951,9 +1035,28 @@
                 }
             },
             {
+                id: 'dormerWindow',
+                label: 'UPSTAIRS WINDOW',
+                x: 277, y: 5, w: 26, h: 26,
+                onClick: () => {
+                    dormerLightOn = !dormerLightOn;
+                    initAudioContext();
+                    if (dormerLightOn) {
+                        spawnParticle(290, 14, 'spark');
+                        playChipTone(659.25, 70, 'triangle', 0.04);
+                        setTimeout(() => playChipTone(987.77, 110, 'triangle', 0.04), 75);
+                        say('UPSTAIRS WINDOW // CANDLE LIT', 'A warm holiday candle flickers to life on the upstairs sill beneath a tiny evergreen wreath.');
+                    } else {
+                        playChipTone(659.25, 80, 'triangle', 0.035);
+                        setTimeout(() => playChipTone(493.88, 110, 'triangle', 0.035), 75);
+                        say('UPSTAIRS WINDOW // CANDLE OUT', 'The upstairs window dims to quiet winter twilight, leaving the little evergreen wreath silhouetted in the glass.');
+                    }
+                }
+            },
+            {
                 id: 'frontRailLights',
                 label: 'STAIR RAIL LIGHTS',
-                x: 155, y: 86, w: 38, h: 28,
+                x: 190, y: 86, w: 36, h: 28,
                 onClick: () => {
                     cycleOutdoorLights();
                 }
@@ -1047,10 +1150,11 @@
         const hotspotsScreen2 = [
             {
                 id: 'climbingGarland',
-                label: 'CHRISTMAS GARLAND // CLIMB',
-                x: 120, y: 28, w: 20, h: 110,
+                label: 'PORCH POST GARLAND // CLIMB',
+                x: 120, y: 32, w: 18, h: 106,
                 onClick: (clickX, clickY) => {
                     const cat = getActiveCatObj();
+                    doorEntrySequence.active = false;
                     if (cat.y > 70) {
                         const targetH = (clickY && clickY < 105) ? Math.max(21, clickY - 6) : 21;
                         const destX = targetH <= 26 ? 162 : 122;
@@ -1058,14 +1162,14 @@
                         sfxBlip(640);
                         say(
                             `${cat.name.toUpperCase()} CLIMBS UP`,
-                            `${cat.name} digs her claws into the thick pine Christmas garland and scrambles up to the porch overhang.`
+                            `${cat.name} scrambles up the garland-wrapped porch post onto the snowy overhang.`
                         );
                     } else {
                         commandCatScreen2Move(cat, 118, 146);
                         sfxBlip(520);
                         say(
                             `${cat.name.toUpperCase()} CLIMBS DOWN`,
-                            `${cat.name} climbs back down the festive Christmas garland to the snowy patio.`
+                            `${cat.name} climbs back down the garland-wrapped porch post to the snowy patio.`
                         );
                     }
                 }
@@ -1073,15 +1177,15 @@
             {
                 id: 'backDoor',
                 label: 'BACK DOOR & WREATH',
-                x: 160, y: 50, w: 28, h: 56,
+                x: 160, y: 48, w: 32, h: 60,
                 onClick: () => {
                     if (backDoorOpen) {
-                        switchScreen(3, 'fromDoor');
+                        startBackDoorEntry(getActiveCatObj());
                     } else {
                         sfxBlip(420);
                         say(
                             'BACK DOOR CLOSED',
-                            'The back door is shut tight. Climb the Christmas garland and chase the squirrel onto the garage roof to recover the Holiday Letter first.'
+                            'The back door is shut tight. Climb the garland-wrapped porch post and chase the squirrel onto the garage roof to recover the Holiday Letter first.'
                         );
                     }
                 }
@@ -1089,7 +1193,7 @@
             {
                 id: 'backRailLights',
                 label: 'STAIR RAIL LIGHTS',
-                x: 141, y: 85, w: 14, h: 48,
+                x: 142, y: 85, w: 14, h: 48,
                 onClick: () => {
                     cycleOutdoorLights();
                 }
@@ -1100,6 +1204,7 @@
                 x: 172, y: 14, w: 32, h: 20,
                 onClick: () => {
                     const cat = getActiveCatObj();
+                    doorEntrySequence.active = false;
                     if (squirrel.state === 'atBackDoor') {
                         if (cat.y > 35) {
                             commandCatScreen2Move(cat, 168, 21);
@@ -1116,6 +1221,7 @@
                 x: 236, y: 6, w: 54, h: 26,
                 onClick: () => {
                     const cat = getActiveCatObj();
+                    doorEntrySequence.active = false;
                     if (letterDroppedOnGarage && !letterRecovered) {
                         if (cat.x >= 230 && cat.y <= 30) {
                             pickUpLetterFromGarage();
@@ -1136,11 +1242,28 @@
             {
                 id: 'sideWindow',
                 label: 'WINDOW CANDLES',
-                x: 56, y: 45, w: 54, h: 36,
+                x: 54, y: 44, w: 58, h: 38,
                 onClick: () => {
-                    spawnParticle(83, 58, 'heart');
-                    sfxBlip(540);
-                    say('CASEMENT WINDOW', 'Warm holiday candles and evergreen garland glow inside the double window of the stone wall.');
+                    sideWindowMode = (sideWindowMode + 1) % 3;
+                    initAudioContext();
+                    if (sideWindowMode === 0) {
+                        spawnParticle(70, 58, 'spark');
+                        spawnParticle(98, 58, 'spark');
+                        playChipTone(523.25, 70, 'triangle', 0.04);
+                        setTimeout(() => playChipTone(783.99, 110, 'triangle', 0.04), 75);
+                        say('CASEMENT WINDOW // WARM CANDLES', 'Both holiday window candles flicker back to life with a warm golden hearth glow.');
+                    } else if (sideWindowMode === 1) {
+                        spawnParticle(83, 54, 'note');
+                        playChipTone(659.25, 65, 'triangle', 0.04);
+                        setTimeout(() => playChipTone(783.99, 65, 'triangle', 0.04), 70);
+                        setTimeout(() => playChipTone(1046.50, 115, 'triangle', 0.04), 140);
+                        say('CASEMENT WINDOW // FESTIVE TWINKLE', 'The casement window candles and pine swags shimmer with festive red, emerald, and gold holiday lights.');
+                    } else {
+                        sideWindowSmokeTimer = 95;
+                        playChipTone(587.33, 75, 'triangle', 0.035);
+                        setTimeout(() => playChipTone(392.00, 110, 'triangle', 0.035), 75);
+                        say('CASEMENT WINDOW // CANDLES OUT', 'A gentle puff snuffs out the window candles, sending two tiny ribbons of smoke curling up inside the glass.');
+                    }
                 }
             },
             {
@@ -1180,7 +1303,7 @@
             {
                 id: 'comfyChair',
                 label: 'COMFY CHAIR // DELIVER LETTER',
-                x: 20, y: 82, w: 50, h: 54,
+                x: 18, y: 82, w: 46, h: 54,
                 onClick: () => {
                     const cat = getActiveCatObj();
                     if (catCarryingLetter) {
@@ -1189,10 +1312,10 @@
                     } else if (letterDeliveredToChair) {
                         startEndingCutscene(activeCat);
                     } else {
-                        cat.targetX = 56;
+                        cat.targetX = 52;
                         cat.targetY = 136;
                         cat.state = 'walking';
-                        spawnParticle(44, 86, 'heart');
+                        spawnParticle(40, 86, 'heart');
                         sfxBlip(560);
                         say(
                             'COMFY WINDOW ARMCHAIR',
@@ -1204,7 +1327,7 @@
             {
                 id: 'turntable',
                 label: 'TURNTABLE // 8-BIT TUNES',
-                x: 84, y: 90, w: 46, h: 36,
+                x: 88, y: 90, w: 42, h: 36,
                 onClick: () => {
                     toggleMusicFromScene();
                 }
@@ -1212,7 +1335,7 @@
             {
                 id: 'portrait',
                 label: 'HOLIDAY CARD & PHOTOS',
-                x: 101, y: 24, w: 30, h: 42,
+                x: 101, y: 25, w: 30, h: 36,
                 onClick: () => {
                     openCardModal();
                 }
@@ -1272,12 +1395,12 @@
             },
             {
                 id: 'cocoa',
-                label: 'WARM DRINKS // COCOA & APPLE JUICE',
-                x: 102, y: 142, w: 26, h: 16,
+                label: 'SIDE TABLE // COCOA & APPLE JUICE',
+                x: 65, y: 106, w: 21, h: 28,
                 onClick: () => {
-                    spawnParticle(110, 140, 'heart');
+                    spawnParticle(75, 106, 'heart');
                     sfxBlip(580);
-                    say('COZY TRAY', 'One mug of spiced hot cocoa with mini marshmallows, and chilled apple juice ready for family guests.');
+                    say('ARMCHAIR SIDE TABLE', 'A cozy little side table holding spiced hot cocoa with mini marshmallows and chilled apple juice within easy reach of the chair.');
                 }
             },
             {
@@ -1517,7 +1640,7 @@
             px(0, 102, W, 16, '#6e83a6'); // blurry snowy distance haze
 
             // Twinkling Winter Stars in Upper Sky
-            const skyStars = [[18, 12], [96, 16], [134, 9], [164, 20], [202, 11], [116, 26]];
+            const skyStars = [[18, 12], [52, 24], [142, 9], [178, 20], [218, 11], [156, 30]];
             skyStars.forEach(([sx, sy], i) => {
                 if ((tick + i * 13) % 36 < 26) {
                     px(sx, sy, 1, 1, i % 2 === 0 ? '#ffffff' : '#fef3c0');
@@ -1525,186 +1648,267 @@
             });
 
             // Soft Chimney Smoke drifting above the house roof on the right
-            drawChimneySmoke(248, 18);
+            drawChimneySmoke(268, 18);
 
-            // Soft distant snow hills (no background pine tree clutter)
+            // Soft distant snow hills
             for (let hx = 0; hx < W; hx += 4) {
                 const hillH = (Math.sin(hx * 0.04) * 4 + 6) | 0;
                 px(hx, 114 - hillH, 4, hillH + 4, '#9eb2cf');
             }
 
-            // 2. ROAD RECEDING TOWARD THE HORIZON ON THE LEFT
-            for (let ry = 108; ry < 142; ry++) {
-                const progress = (ry - 108) / 34; // 0 at horizon, 1 at bottom-left
-                const roadRight = (86 - progress * 22) | 0;
-                const roadLeft = Math.max(0, (68 - progress * 72) | 0);
-                px(roadLeft, ry, roadRight - roadLeft, 1, '#444b5c');
-                // Snowy curb lines
-                px(roadLeft, ry, 3, 1, '#c9d7eb');
-                px(roadRight - 2, ry, 2, 1, '#b8cbe0');
+            // 2. SNOWY FRONT LAWN (OPEN SPACE FOR THE WINTER MAPLE)
+            px(0, 114, W, 26, '#cfddef');
+            px(0, 119, W, 21, '#dfeaf7');
+            px(0, 125, W, 15, '#eef4fb');
+
+            // 3. CONTINUOUS SNOWY DRIVEWAY ACROSS FOREGROUND (drawn before street curb apron so they meet cleanly)
+            px(0, 137, W, 43, '#b8cbe0');
+            px(0, 139, W, 41, '#d8e4f2');
+            px(0, 144, W, 36, '#edf3fa');
+
+            // 4. WINTER STREET & SNOWY CURB ON THE FAR LEFT (straight '/' diagonal perspective line)
+            for (let ry = 112; ry < 158; ry++) {
+                const t = (ry - 112) / 46; // 0 at horizon -> 1 at bottom-left exit
+                const roadLeft = Math.max(0, Math.round(46 - t * 78));
+                const roadRight = Math.max(0, Math.round(66 - t * 66)); // pure '/' diagonal from x=66 down-left to x=0
+                if (roadRight > roadLeft) {
+                    px(roadLeft, ry, roadRight - roadLeft, 1, '#3f4657');
+                    // Subtle '/' plowed tire track inside street
+                    if (ry > 115 && roadRight - roadLeft > 12) {
+                        const trackX = Math.max(0, roadRight - 13);
+                        px(trackX, ry, 2, 1, '#343a49');
+                    }
+                    // Far-left snow shoulder near horizon
+                    if (roadLeft > 0) {
+                        px(roadLeft - 2, ry, 2, 1, '#c9d7eb');
+                    }
+                    // Crisp 2-tone '/' snowy curb along right edge of street
+                    px(Math.max(0, roadRight - 2), ry, 2, 1, '#99aec7');
+                    px(roadRight, ry, 3, 1, '#f2f7fc');
+                }
             }
 
-            // 3. SNOWY FRONT LAWN (BETWEEN ROAD, BIG TREE & PORCH)
-            px(0, 116, W, 24, '#dbe7f5');
-            px(0, 122, W, 18, '#f0f5fa');
-            // Re-draw road wedge over lawn on far left
-            for (let ry = 116; ry < 140; ry++) {
-                const progress = (ry - 108) / 34;
-                const roadRight = (82 - progress * 24) | 0;
-                px(0, ry, Math.max(0, roadRight), 1, '#424959');
-                px(Math.max(0, roadRight - 3), ry, 3, 1, '#b8cbe0');
+            // 5. LIVELY WINTER MAPLE TREE ON THE FRONT LAWN (well right of the street, well left of the mailbox)
+            // Soft shadow on lawn snow beneath tree
+            px(76, 128, 36, 3, '#c3d4e8');
+            // Tapered organic lower trunk & root flare
+            for (let ty = 72; ty <= 128; ty++) {
+                const p = (ty - 72) / 56; // 0 at main fork, 1 at roots
+                const flare = p > 0.78 ? ((p - 0.78) * 38) | 0 : 0;
+                const halfW = (7 + p * 2 + flare * 0.5) | 0;
+                const sway = (Math.sin(ty * 0.09) * 1.2) | 0;
+                const cx = 92 + sway;
+                px(cx - halfW, ty, halfW * 2, 1, '#36271e');         // deep bark shadow
+                px(cx - halfW + 2, ty, Math.max(2, halfW * 2 - 5), 1, '#4b382b'); // mid bark
+                px(cx + halfW - 3, ty, 2, 1, '#5e4737');             // twilight rim highlight
+                // Natural vertical bark furrows
+                if (ty > 76 && ty < 124 && (ty % 4 !== 0)) {
+                    px(cx - 2 + ((ty >> 3) & 1), ty, 1, 1, '#2a1e16');
+                }
             }
+            // Cozy dark tree-knot hollow on trunk with tiny snow lip
+            px(90, 95, 5, 6, '#261b14');
+            px(91, 96, 3, 4, '#18110c');
+            px(90, 101, 5, 1, '#edf4fb');
+            // Snowy root drifts tucking the base into the lawn
+            px(78, 127, 13, 3, '#eef4fb');
+            px(95, 128, 14, 3, '#f5f9fd');
+            px(86, 129, 12, 2, '#e3edf8');
 
-            // 4. BIG V-TRUNK TREE IN THE FRONT YARD (LEFT)
-            // Main lower trunk
-            px(46, 74, 18, 56, '#3b2d23');
-            px(49, 74, 12, 56, '#4d3b2e');
-            px(53, 76, 3, 52, '#30231b'); // bark furrow
-            // Root flare in snowbank
-            px(40, 126, 30, 5, '#3b2d23');
-            px(38, 129, 34, 3, '#f4f7fa');
-            // Left V-branch rising to top-left
-            for (let i = 0; i < 74; i += 2) {
-                const bx = 46 - ((i * 0.35) | 0);
-                const by = 74 - i;
-                px(bx, by, 10, 3, '#3b2d23');
-                px(bx + 2, by, 6, 2, '#4d3b2e');
-                if (i % 6 === 0) px(bx, by - 1, 8, 1, '#f4f7fa'); // snow on bark
-            }
-            // Little Red Winter Cardinal perched on left V-branch
-            drawCardinalSprite(36, 22);
+            // Helper to draw tapered, slightly curved winter limbs with snow caps
+            const drawMapleLimb = (x0, y0, x1, y1, w0, w1, curveAmt, snowTop = true) => {
+                const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+                for (let s = 0; s <= steps; s++) {
+                    const t = steps === 0 ? 0 : s / steps;
+                    const arc = Math.sin(t * Math.PI) * curveAmt;
+                    const bx = (x0 + (x1 - x0) * t + arc * 0.4) | 0;
+                    const by = (y0 + (y1 - y0) * t - Math.abs(arc)) | 0;
+                    const bw = Math.max(1, Math.round(w0 + (w1 - w0) * t));
+                    px(bx, by, bw, Math.max(2, (bw * 0.7) | 0), '#38291f');
+                    if (bw >= 3) {
+                        px(bx + 1, by, bw - 2, Math.max(1, (bw * 0.45) | 0), '#4e3a2c');
+                    }
+                    if (snowTop && (s % 2 === 0)) {
+                        px(bx, by - 1, Math.max(1, bw - 1), 1, '#f2f7fc');
+                    }
+                }
+            };
 
-            // Right V-branch rising to top
-            for (let i = 0; i < 74; i += 2) {
-                const bx = 54 + ((i * 0.28) | 0);
-                const by = 74 - i;
-                px(bx, by, 10, 3, '#3b2d23');
-                px(bx + 2, by, 6, 2, '#4d3b2e');
-            }
-            // Overhanging branch reaching right toward the mailbox (Squirrel perch)
-            for (let bx = 66; bx < 130; bx += 2) {
-                const sag = ((bx - 66) * 0.12) | 0;
-                px(bx, 40 + sag, 3, 4, '#3b2d23');
-                px(bx, 39 + sag, 3, 1, '#f4f7fa'); // snow cap on branch
-            }
+            // Main Left Bough curving up into the winter canopy
+            drawMapleLimb(86, 73, 48, 0, 8, 4, 4, true);
+            // Secondary Left Bough (Cardinal perch branch) + delicate twigs
+            drawMapleLimb(74, 46, 40, 29, 4, 2, 2, true);
+            drawMapleLimb(48, 31, 34, 22, 2, 1, 1, false);
+            drawMapleLimb(63, 28, 72, 6, 3, 1, -2, true);
+            // Small lower-left winter branchlet
+            drawMapleLimb(85, 86, 66, 75, 3, 1, 1, true);
+            drawMapleLimb(73, 79, 64, 82, 2, 1, 0, false);
 
-            // 5. SIDE-PROFILE FRONT PORCH & HOUSE ON THE RIGHT
+            // Main Right-Center Bough rising to top canopy + inner fork
+            drawMapleLimb(93, 73, 122, 0, 8, 4, -3, true);
+            drawMapleLimb(106, 34, 92, 8, 3, 1, 2, true);
+            drawMapleLimb(114, 18, 132, 6, 2, 1, 1, true);
+
+            // Arching Overhanging Right Bough reaching toward the mailbox (Squirrel perch)
+            drawMapleLimb(97, 56, 150, 44, 5, 2, 4, true);
+            drawMapleLimb(136, 44, 154, 37, 2, 1, 1, true);
+            drawMapleLimb(144, 45, 157, 48, 2, 1, 0, false);
+
+            // Little winter berry / frost clusters on outer twigs for extra life
+            [[38, 28], [43, 25], [68, 74], [151, 38], [154, 47], [94, 12]].forEach(([tx, ty], idx) => {
+                px(tx, ty, 2, 1, '#e8f1fb');
+                if (idx % 2 === 0) px(tx + 1, ty + 1, 1, 1, PAL.crimson);
+            });
+
+            // Cozy puff of snow nestled in the main V-fork
+            px(89, 70, 7, 2, '#f4f8fc');
+            px(91, 69, 4, 1, '#ffffff');
+
+            // Little Red Winter Cardinal perched on the left side branch
+            drawCardinalSprite(62, 24);
+
+            // 6. COMPACT SIDE-PROFILE FRONT PORCH & HOUSE ON THE RIGHT (~34px narrower)
             // Main house stone upper wall rising behind porch on the right
-            drawRusticatedStoneRegion(230, 0, 90, 44);
-            // Upper house window with holiday candle & mini wreath glow
-            px(274, 6, 24, 24, '#e6dfd3');
-            px(276, 8, 20, 20, '#2a1f2d');
-            px(278, 10, 16, 16, '#59382b');
-            px(284, 14, 4, 4, PAL.treeLight);
-            px(285, 13, 2, 1, PAL.crimson);
-            px(284, 20, 4, 5, PAL.flameGold);
+            drawRusticatedStoneRegion(252, 0, 68, 44);
+
+            // Interactive Upstairs Dormer Window (mini holiday wreath + flickering sill candle)
+            const dwX = 278, dwY = 6;
+            // Warm glow halo when upstairs candle is lit
+            if (dormerLightOn) {
+                px(dwX - 2, dwY - 1, 28, 27, 'rgba(244, 180, 27, 0.12)');
+            }
+            px(dwX, dwY, 24, 24, '#e6dfd3');       // outer cream window trim
+            px(dwX - 2, dwY + 23, 28, 3, '#8c8891'); // stone sill
+            px(dwX - 2, dwY + 22, 28, 1, '#f4f7fa'); // snow on sill
+            px(dwX + 2, dwY + 2, 20, 20, '#261e29'); // dark inner sash
+            // Glass interior (warm amber room glow vs quiet twilight reflection)
+            const paneBg = dormerLightOn ? '#5c3726' : '#1f2638';
+            const paneInner = dormerLightOn ? '#75462e' : '#28324a';
+            px(dwX + 3, dwY + 3, 18, 18, paneBg);
+            px(dwX + 5, dwY + 5, 14, 14, paneInner);
+            // Subtle upper sash muntin bar
+            px(dwX + 3, dwY + 11, 18, 1, '#3a2d38');
+
+            // Mini open-center evergreen wreath hanging in upper pane
+            px(dwX + 10, dwY + 5, 4, 1, PAL.treeMid);
+            px(dwX + 9,  dwY + 6, 6, 3, PAL.treeMid);
+            px(dwX + 10, dwY + 9, 4, 1, PAL.treeMid);
+            px(dwX + 10, dwY + 6, 1, 1, PAL.treeHi);
+            px(dwX + 13, dwY + 8, 1, 1, PAL.treeHi);
+            px(dwX + 11, dwY + 7, 2, 2, paneInner); // open center of wreath
+            // Tiny crimson bow at bottom of wreath
+            px(dwX + 11, dwY + 9, 2, 1, PAL.crimson);
+            px(dwX + 10, dwY + 10, 1, 1, PAL.crimson);
+            px(dwX + 13, dwY + 10, 1, 1, PAL.crimson);
+
+            // Slender white candle on the lower window sill
+            px(dwX + 11, dwY + 16, 2, 5, PAL.cream);
+            px(dwX + 10, dwY + 20, 4, 1, PAL.goldDark); // brass candle holder
+            if (dormerLightOn) {
+                const flicker = ((tick >> 3) & 1);
+                px(dwX + 11, dwY + 13 + flicker, 2, 3 - flicker, PAL.flameOrange);
+                px(dwX + 11, dwY + 14, 1 + (1 - flicker), 2, PAL.flameCore);
+            }
 
             // Porch Roof in Side-Profile (Sloped eave & dark charcoal fascia)
             for (let r = 0; r < 12; r++) {
-                px(184 + (12 - r), 34 + r, W - (184 + (12 - r)), 2, '#282b33');
+                px(218 + (12 - r), 34 + r, W - (218 + (12 - r)), 2, '#282b33');
             }
-            px(180, 45, 140, 6, '#1d1f26'); // dark fascia board
-            px(180, 44, 140, 2, '#f4f7fa'); // snow layer along roof edge
-            px(184, 51, 136, 4, '#363942'); // porch ceiling soffit
+            px(214, 45, 106, 6, '#1d1f26'); // dark fascia board
+            px(214, 44, 106, 2, '#f4f7fa'); // snow layer along roof edge
+            px(218, 51, 102, 4, '#363942'); // porch ceiling soffit
 
-            // Dark porch interior backdrop + warm front window/door glimpse on far right
-            px(194, 55, 126, 42, '#222029');
-            px(292, 60, 26, 36, '#3b2820');
-            px(296, 64, 18, 22, PAL.flameOrange);
-            px(299, 67, 12, 16, PAL.flameGold);
+            // Clean, dark shaded porch interior backdrop (first-floor orange window removed)
+            px(226, 55, 94, 42, '#1f1d26');
+            px(226, 55, 94, 6, '#17151d'); // deep shadow under soffit
 
-            // Two Thick Square Cream/White Porch Pillars (Side View)
+            // Two Square Cream/White Porch Pillars (Side View)
             // Pillar 1 (Front-left corner of porch)
-            px(192, 53, 16, 43, '#e8e2d5');
-            px(193, 53, 12, 43, '#faf5eb');
-            px(190, 52, 20, 3, '#d4ccb8'); // pillar capital
-            px(190, 94, 20, 3, '#d4ccb8'); // pillar base
-            // Pillar 2 (Middle-right of porch)
-            px(252, 53, 16, 43, '#e8e2d5');
-            px(253, 53, 12, 43, '#faf5eb');
-            px(250, 52, 20, 3, '#d4ccb8');
-            px(250, 94, 20, 3, '#d4ccb8');
+            px(224, 53, 14, 43, '#e8e2d5');
+            px(225, 53, 10, 43, '#faf5eb');
+            px(222, 52, 18, 3, '#d4ccb8'); // pillar capital
+            px(222, 94, 18, 3, '#d4ccb8'); // pillar base
+            // Pillar 2 (Right porch support)
+            px(280, 53, 14, 43, '#e8e2d5');
+            px(281, 53, 10, 43, '#faf5eb');
+            px(278, 52, 18, 3, '#d4ccb8');
+            px(278, 94, 18, 3, '#d4ccb8');
 
             // Pine Garland & Fairy Lights Draped Along Porch Eave
-            for (let gx = 186; gx < W - 4; gx += 6) {
+            for (let gx = 220; gx < W - 4; gx += 6) {
                 const sag = ((gx / 6) & 1) ? 2 : 1;
                 px(gx, 51 + sag, 5, 2, PAL.treeMid);
                 px(gx + 2, 52 + sag, 2, 2, getFairyLightColor(gx));
             }
 
             // Porch Stone Knee-Wall & Rusticated Grey Stone Base (with red mortar)
-            px(188, 96, 132, 3, '#7d7a82'); // stone coping ledge
-            px(188, 95, 132, 1, '#f4f7fa'); // snow on ledge
-            drawRusticatedStoneRegion(190, 99, 130, 27);
+            px(220, 96, 100, 3, '#7d7a82'); // stone coping ledge
+            px(220, 95, 100, 1, '#f4f7fa'); // snow on ledge
+            drawRusticatedStoneRegion(222, 99, 98, 27);
             // Smooth painted grey foundation base at bottom of porch
-            px(190, 126, 130, 11, '#9e9a94');
-            px(190, 126, 130, 1, '#bab5ae');
+            px(222, 126, 98, 11, '#9e9a94');
+            px(222, 126, 98, 1, '#bab5ae');
 
             // Clean 2D Side-Profile Porch Stairs (_| steps descending left toward mailbox)
             // Step 3 (top step)
-            px(178, 110, 12, 27, '#8c8991');
-            px(178, 109, 12, 2, '#f4f7fa');
+            px(212, 110, 10, 27, '#8c8991');
+            px(212, 109, 10, 2, '#f4f7fa');
             // Step 2 (middle step)
-            px(166, 118, 12, 19, '#7c7982');
-            px(166, 117, 12, 2, '#f4f7fa');
+            px(202, 118, 10, 19, '#7c7982');
+            px(202, 117, 10, 2, '#f4f7fa');
             // Step 1 (bottom step)
-            px(154, 126, 12, 11, '#6e6b73');
-            px(154, 125, 12, 2, '#f4f7fa');
+            px(192, 126, 10, 11, '#6e6b73');
+            px(192, 125, 10, 2, '#f4f7fa');
 
             // Black Iron Handrail Wrapped with Pine Garland & Twinkling Fairy Lights
-            px(190, 88, 2, 22, '#18181f'); // top post
-            px(156, 110, 2, 16, '#18181f'); // bottom post
-            for (let rx = 0; rx < 34; rx++) {
-                const ry = 88 + ((rx * 22 / 34) | 0);
-                px(190 - rx, ry, 2, 2, '#18181f');
+            px(222, 88, 2, 22, '#18181f'); // top post
+            px(194, 110, 2, 16, '#18181f'); // bottom post
+            for (let rx = 0; rx < 28; rx++) {
+                const ry = 88 + ((rx * 22 / 28) | 0);
+                px(222 - rx, ry, 2, 2, '#18181f');
                 // Evergreen garland wrap
                 if (rx % 3 === 0) {
-                    px(190 - rx, ry + 1, 3, 2, PAL.treeMid);
+                    px(222 - rx, ry + 1, 3, 2, PAL.treeMid);
                 }
                 // Twinkling fairy bulbs along stair rail
                 if (rx % 5 === 2) {
                     const bulbCol = getFairyLightColor(rx);
-                    px(190 - rx, ry - 1, 2, 2, bulbCol);
+                    px(222 - rx, ry - 1, 2, 2, bulbCol);
                 }
             }
             // Little crimson holiday bow at top of stair rail post
-            px(189, 87, 4, 3, PAL.crimson);
-            px(190, 90, 1, 2, PAL.crimson);
+            px(221, 87, 4, 3, PAL.crimson);
+            px(222, 90, 1, 2, PAL.crimson);
 
-            // 6. LEFT-FACING OPEN WHITE MAILBOX AT FOOT OF STEPS
+            // 7. LEFT-FACING OPEN WHITE MAILBOX AT FOOT OF STEPS
             // Dark grey post
-            px(138, 108, 4, 29, '#3a3d47');
-            px(139, 108, 2, 29, '#505461');
+            px(172, 108, 4, 29, '#3a3d47');
+            px(173, 108, 2, 29, '#505461');
             // White mailbox body (sideways profile, opening on the LEFT)
-            px(130, 95, 18, 13, '#e6ecf2');
-            px(131, 93, 16, 3, '#f7fafc'); // rounded top + snow
-            px(130, 106, 18, 2, '#9aa6b8'); // bottom rim
+            px(164, 95, 18, 13, '#e6ecf2');
+            px(165, 93, 16, 3, '#f7fafc'); // rounded top + snow
+            px(164, 106, 18, 2, '#9aa6b8'); // bottom rim
             // Tiny pine sprig & red berry tucked behind mailbox flag
-            px(143, 94, 4, 2, PAL.treeLight);
-            px(145, 95, 1, 1, PAL.crimson);
+            px(177, 94, 4, 2, PAL.treeLight);
+            px(179, 95, 1, 1, PAL.crimson);
             // Open mailbox door hanging down on the LEFT side
-            px(124, 105, 6, 2, '#d0dae6');
-            px(122, 106, 3, 2, '#e6ecf2');
+            px(158, 105, 6, 2, '#d0dae6');
+            px(156, 106, 3, 2, '#e6ecf2');
             // Dark interior cavity on left face of mailbox
-            px(130, 97, 3, 9, '#222630');
+            px(164, 97, 3, 9, '#222630');
             // Raised red mailbox flag
-            px(141, 88, 2, 7, PAL.crimson);
-            px(141, 88, 5, 3, PAL.crimson);
+            px(175, 88, 2, 7, PAL.crimson);
+            px(175, 88, 5, 3, PAL.crimson);
 
             // Holiday Letter sticking out of the left-opening mailbox (if not yet stolen)
             if (!squirrel.letterStolen) {
-                drawEnvelopeSprite(123, 98);
+                drawEnvelopeSprite(157, 98);
             }
 
-            // 7. CONTINUOUS SNOWY DRIVEWAY ACROSS FOREGROUND WITH WARM PORCH-LIGHT DITHERED GLOW
-            px(0, 137, W, 43, '#b8cbe0');
-            px(0, 139, W, 41, '#d8e4f2');
-            px(0, 144, W, 36, '#edf3fa');
-
-            // Bayer-dithered warm golden glow on snow around the front steps & stair rail lights
-            const glowCenterX = 172, glowCenterY = 136;
+            // 8. WARM PORCH-LIGHT DITHERED GLOW & DRIVEWAY TEXTURE
+            const glowCenterX = 206, glowCenterY = 136;
             for (let gy = 134; gy < 166; gy += 2) {
-                for (let gx = 128; gx < 224; gx += 2) {
+                for (let gx = 162; gx < 258; gx += 2) {
                     const dx = (gx - glowCenterX) * 0.7;
                     const dy = (gy - glowCenterY) * 1.6;
                     const dist = Math.sqrt(dx * dx + dy * dy);
@@ -1716,9 +1920,9 @@
                 }
             }
 
-            // Subtle driveway snow texture & tracks leading right
+            // Subtle driveway snow texture & tracks leading right (kept clear of far-left street apron)
             for (let dy = 142; dy < H; dy += 6) {
-                for (let dx = (dy * 7) % 16; dx < W; dx += 18) {
+                for (let dx = 56 + ((dy * 7) % 16); dx < W; dx += 18) {
                     px(dx, dy, 6, 1, '#c4d4e8');
                 }
             }
@@ -1728,24 +1932,24 @@
             // Subtle Right-Edge Driveway Chevron (» to Back Door)
             drawSubtleEdgeChevron(310, 154, 1);
 
-            // 8. UPDATE & DRAW SQUIRREL IN SCREEN 1
+            // 9. UPDATE & DRAW SQUIRREL IN SCREEN 1
             if (squirrel.state === 'perched') {
-                if (willow.x > 100 && willow.y < 156) {
+                if (willow.x > 134 && willow.y < 156) {
                     triggerSquirrelSteal();
                 }
                 const tailBob = ((tick >> 4) & 1);
-                drawSquirrelSprite(84, 35 + tailBob, false, false);
+                drawSquirrelSprite(120, 35 + tailBob, false, false);
             } else if (squirrel.state === 'diving') {
                 squirrel.timer++;
                 const t = Math.min(1, squirrel.timer / 20);
-                squirrel.x = 84 + t * 40;
+                squirrel.x = 120 + t * 38;
                 squirrel.y = 35 + t * 57;
                 drawSquirrelSprite(squirrel.x | 0, squirrel.y | 0, false, false);
                 if (t >= 1) {
                     squirrel.letterStolen = true;
                     squirrel.state = 'fleeing';
                     squirrel.timer = 0;
-                    spawnParticle(126, 98, 'spark');
+                    spawnParticle(160, 98, 'spark');
                 }
             } else if (squirrel.state === 'fleeing') {
                 squirrel.x += 2.6;
@@ -1764,9 +1968,10 @@
         }
 
         function renderScreen2BackDoor() {
-            // 1. WINTER SKY GAP ABOVE ALCOVE & GARAGE + CHIMNEY SMOKE
-            px(138, 0, 182, 46, '#23324f');
-            px(138, 22, 182, 24, '#364a70');
+            // 1. FULL WINTER TWILIGHT SKY ABOVE FENCE, ALCOVE & GARAGE (extends to y=138 so snowflakes never smear in gaps)
+            px(138, 0, 182, 42, '#1f2d47');
+            px(138, 42, 182, 42, '#2d3f61');
+            px(138, 84, 182, 54, '#3d5178');
             drawChimneySmoke(104, 14);
 
             // 2. LEFT HALF: RUSTICATED GREY STONE HOUSE WALL WITH RED MORTAR
@@ -1781,108 +1986,137 @@
             px(10, 16, 36, 4, '#8c8891'); // stone sill
             px(10, 15, 36, 2, '#f4f7fa'); // snow on sill
 
-            // Prominent Double-Pane Casement Window in Center-Left Stone Wall
+            // Prominent Double-Pane Casement Window in Center-Left Stone Wall (interactive candles)
+            if (sideWindowSmokeTimer > 0) sideWindowSmokeTimer--;
             const wx = 54, wy = 44, ww = 58, wh = 38;
+            if (sideWindowMode !== 2) {
+                px(wx - 3, wy - 3, ww + 6, wh + 6, sideWindowMode === 1 ? 'rgba(56, 217, 115, 0.10)' : 'rgba(244, 180, 27, 0.12)');
+            }
             px(wx - 2, wy - 2, ww + 4, wh + 4, '#2b2830');
             px(wx, wy, ww, wh, '#f0eadf'); // white window frame
-            // Left & right glass panes with warm indoor fireplace glow, holiday candles & garland
+            // Left & right glass panes with interactive candles & pine swag
             [wx + 3, wx + 31].forEach((paneX, pIdx) => {
-                px(paneX, wy + 3, 24, wh - 6, '#2e2230');
-                px(paneX + 2, wy + 12, 20, wh - 15, '#593324');
+                const glassTop = sideWindowMode === 2 ? '#1e2536' : '#2e2230';
+                const glassWarm = sideWindowMode === 2 ? '#263046' : (sideWindowMode === 1 ? '#4d2b33' : '#593324');
+                px(paneX, wy + 3, 24, wh - 6, glassTop);
+                px(paneX + 2, wy + 12, 20, wh - 15, glassWarm);
                 // Top window pine swag
                 px(paneX + 2, wy + 4, 20, 3, PAL.treeMid);
                 px(paneX + 11, wy + 5, 2, 2, PAL.crimson);
-                // Warm window candle on sill
+                if (sideWindowMode === 1) {
+                    // Twinkling mini bulbs along the window pine swag
+                    for (let bx = 4; bx <= 18; bx += 7) {
+                        const cCol = ['#ff4d6d', '#38d973', '#f4b41b'][((tick >> 3) + bx + pIdx) % 3];
+                        px(paneX + bx, wy + 6, 2, 1, cCol);
+                    }
+                }
+                // Window candle & brass holder on sill
                 px(paneX + 11, wy + 25, 2, 6, PAL.cream);
-                const flicker = ((tick >> 2) + pIdx) & 1;
-                px(paneX + 11, wy + 22 + flicker, 2, 3 - flicker, PAL.flameGold);
-                px(paneX + 11, wy + 23, 2, 2, PAL.flameCore);
+                px(paneX + 9,  wy + 31, 6, 1, PAL.goldDark);
+                if (sideWindowMode === 0) {
+                    const flicker = ((tick >> 2) + pIdx) & 1;
+                    px(paneX + 11, wy + 21 + flicker, 2, 4 - flicker, PAL.flameOrange);
+                    px(paneX + 11, wy + 22 + flicker, 2, 2, PAL.flameGold);
+                    px(paneX + 11, wy + 23, 1 + (1 - flicker), 1, PAL.flameCore);
+                } else if (sideWindowMode === 1) {
+                    const flicker = ((tick >> 2) + pIdx) & 1;
+                    const festCols = [PAL.flameGold, '#38d973', '#ff4d6d'];
+                    const fCol = festCols[((tick >> 3) + pIdx) % festCols.length];
+                    px(paneX + 10, wy + 20 + flicker, 4, 4, 'rgba(255, 246, 214, 0.22)');
+                    px(paneX + 11, wy + 21 + flicker, 2, 4 - flicker, fCol);
+                    px(paneX + 11, wy + 23, 2, 1, '#ffffff');
+                } else {
+                    // Dark unlit wick + curling smoke wisp right after snuffing out
+                    px(paneX + 11, wy + 24, 1, 1, '#15131a');
+                    if (sideWindowSmokeTimer > 0) {
+                        for (let s = 0; s < 3; s++) {
+                            const rise = (((95 - sideWindowSmokeTimer) * 0.35 + s * 4) % 12) | 0;
+                            const drift = Math.round(Math.sin(tick * 0.15 + s + pIdx) * 1.5);
+                            px(paneX + 11 + drift, wy + 22 - rise, 1, 2, 'rgba(214, 224, 238, 0.45)');
+                        }
+                    }
+                }
             });
             // Thick stone window ledge with snow
             px(wx - 4, wy + wh, ww + 8, 5, '#8c8891');
             px(wx - 4, wy + wh - 1, ww + 8, 2, '#f4f7fa');
 
-            // 2B. THICK VERTICAL CLIMBABLE CHRISTMAS GARLAND BESIDE BACK DOOR (x = 123..139, y = 30..138)
-            // Evergreen shrub planter base at bottom of garland
-            px(122, 128, 18, 10, '#4a2e22');
-            px(121, 127, 20, 2, '#694232');
-            px(120, 118, 22, 10, PAL.treeDark);
-            px(122, 119, 18, 7, PAL.treeMid);
-            px(122, 117, 18, 2, '#e8f0f8'); // snow on bush base
-
-            // Lush vertical column of evergreen Christmas garland reaching up to the porch overhang
-            for (let gy = 30; gy < 120; gy += 6) {
-                const sway = ((gy / 6) & 1) ? 1 : -1;
-                const gx = 125 + sway;
-                // Deep pine bough cluster
-                px(gx - 2, gy, 14, 7, PAL.treeDark);
-                px(gx - 1, gy + 1, 12, 5, PAL.treeMid);
-                px(gx + 1, gy + 1, 7, 3, PAL.treeLight);
-                // Snow flecks on bough tips
-                if (gy % 12 === 0) {
-                    px(gx - 1, gy, 5, 1, '#e8f0f8');
-                }
-                // Diagonal crimson holiday ribbon wrapping the garland
-                px(gx + 1, gy + 3, 8, 2, PAL.crimson);
-                // Twinkling fairy light bulb on every bough cluster
-                const lightX = ((gy / 6) & 1) ? gx + 9 : gx + 1;
-                px(lightX, gy + 2, 2, 2, getFairyLightColor(gy));
-            }
-            // Big Crimson Holiday Bow at top of vertical garland (where it meets the overhang roof)
-            px(127, 29, 8, 3, PAL.crimson);
-            px(126, 32, 3, 4, PAL.crimson);
-            px(133, 32, 3, 4, PAL.crimson);
-            px(130, 30, 2, 2, PAL.gold);
-            // Second Crimson Bow near the lower bush base
-            px(127, 116, 8, 3, PAL.crimson);
-            px(126, 119, 3, 3, PAL.crimson);
-            px(133, 119, 3, 3, PAL.crimson);
-
-            // 3. CENTER: RECESSED CREAM-SIDING BACK DOOR ALCOVE & 4 CONCRETE STEPS
-            const ax = 144, ay = 40, aw = 68, ah = 74;
-            // Cream horizontal lap siding inside alcove
-            px(ax, ay, aw, ah, '#dfd6c3');
-            for (let sy = ay + 4; sy < ay + ah; sy += 5) {
+            // 3. CENTER: CLEAN RECESSED CREAM-SIDING BACK DOOR ALCOVE (flush with wooden fence on right, extends to patio y=138)
+            const ax = 144, ay = 39, aw = 68, ah = 99;
+            // Cream horizontal lap siding inside alcove + matching grey foundation base
+            px(ax, ay, aw, 85, '#dfd6c3');
+            for (let sy = ay + 5; sy < ay + 85; sy += 5) {
                 px(ax, sy, aw, 1, '#bfb5a2');
             }
-            // Overhang roof & dark fascia
-            px(140, 34, 84, 5, '#22252e');
-            px(140, 33, 84, 2, '#f4f7fa'); // snow on overhang
-            px(144, 39, 68, 5, '#9c9488'); // alcove ceiling soffit
+            // Simple clean vertical corner trim where alcove meets the fence (diagonal brace removed)
+            px(ax + aw - 2, ay, 2, 85, '#cfc5b2');
+            px(ax, 124, aw, 14, '#928e88');
+
+            // Clean Overhang Roof & Dark Fascia extending over the corner post
+            const roofLeft = 123;
+            const roofWidth = 214 - roofLeft;
+            px(roofLeft, 34, roofWidth, 5, '#22252e');
+            px(roofLeft, 33, roofWidth, 2, '#f4f7fa'); // snow on overhang
+            px(ax, 39, aw, 4, '#9c9488'); // alcove ceiling soffit
             // Fairy lights strung under alcove overhang eave
-            for (let lx = 146; lx < 210; lx += 6) {
+            for (let lx = 146; lx < 208; lx += 6) {
                 px(lx, 39, 4, 2, PAL.treeMid);
                 px(lx + 1, 40, 2, 2, getFairyLightColor(lx));
             }
-            // Black diagonal support brace on right of alcove
-            for (let i = 0; i < 16; i++) {
-                px(208 - (i >> 1), 40 + i, 2, 2, '#1d1f26');
-            }
-            // Overhead Porch Light Fixture
+            // Overhead Porch Light Fixture centered above squared door
             px(174, 41, 4, 4, '#22252e');
             px(175, 43, 2, 2, PAL.flameCore);
 
-            // Dark Charcoal Door Frame & White Paneled Back Door (Closed vs. Open)
-            const dx = 158, dy = 48, dw = 34, dh = 60;
-            px(dx, dy, dw, dh, '#2c303b'); // outer dark frame
+            // 2B. WHITE ARCHITECTURAL PORCH CORNER POST WRAPPED IN SPIRAL GARLAND
+            // Stone plinth base
+            px(123, 128, 14, 10, '#7c7882');
+            px(122, 127, 16, 2, '#e8f0f8');
+            // Solid cream/white vertical corner post supporting the left overhang
+            px(125, 39, 10, 89, '#ded7c8');
+            px(126, 39, 7, 89, '#faf5eb');
+            px(123, 39, 14, 3, '#cfc6b4'); // post capital
+            px(123, 125, 14, 3, '#cfc6b4'); // post base molding
+            // Clean diagonal spiral wraps of pine garland + red ribbon + fairy lights
+            for (let wy = 45; wy < 122; wy += 13) {
+                for (let dx = 0; dx < 10; dx++) {
+                    const sy = wy + ((dx * 5 / 10) | 0);
+                    px(125 + dx, sy, 2, 4, PAL.treeDark);
+                    px(125 + dx, sy + 1, 2, 2, PAL.treeMid);
+                    if (dx === 4 || dx === 5) {
+                        px(125 + dx, sy + 1, 2, 2, PAL.crimson);
+                    }
+                }
+                const bulbX = ((wy / 13) & 1) ? 132 : 126;
+                px(bulbX, wy + 2, 2, 2, getFairyLightColor(wy));
+            }
+            // Neat crimson bow below post capital
+            px(128, 41, 4, 2, PAL.crimson);
+            px(127, 43, 2, 3, PAL.crimson);
+            px(131, 43, 2, 3, PAL.crimson);
+
+            // Squared & Symmetrical Dark Charcoal Door Frame & White Paneled Back Door (Closed vs. Open)
+            const dx = 160, dy = 48, dw = 32, dh = 60;
+            px(dx, dy, dw, dh, '#2c303b'); // crisp 32x60 squared frame sitting flush on top step (y=108)
 
             if (!backDoorOpen) {
-                px(dx + 3, dy + 3, dw - 6, dh - 5, '#f2f4f7'); // closed white door
+                // Symmetrical 28x58 white door leaf (2px dark frame on left, top, and right)
+                px(dx + 2, dy + 2, 28, 58, '#f2f4f7');
+                px(dx + 2, dy + 59, 28, 1, '#aeb6c4'); // neat threshold sill line
 
-                // Warm Glowing Leaded/Stained Glass Window inside Back Door
-                const gx = dx + 7, gy = dy + 7, gw = 14, gh = 24;
+                // Centered Upper Glass Window (5px white door stile on BOTH left and right: dx+7..dx+25)
+                const gx = dx + 7, gy = dy + 6, gw = 18, gh = 24;
                 px(gx - 1, gy - 1, gw + 2, gh + 2, '#c5ccd6');
                 px(gx, gy, gw, gh, PAL.flameOrange);
                 px(gx + 2, gy + 2, gw - 4, gh - 4, PAL.flameGold);
                 px(gx + 4, gy + 5, gw - 8, gh - 10, PAL.flameCore);
 
-                // FESTIVE EVERGREEN HOLIDAY WREATH WITH CRIMSON BOW ON BACK DOOR
-                const wrX = gx + 1, wrY = gy + 4;
+                // Centered Festive Evergreen Wreath (12px wide inside 18px glass -> 3px margin each side)
+                const wrX = gx + 3, wrY = gy + 5;
                 px(wrX + 2, wrY,     8, 12, PAL.treeDark);
                 px(wrX,     wrY + 2, 12, 8, PAL.treeDark);
                 px(wrX + 2, wrY + 1, 8, 10, PAL.treeMid);
                 px(wrX + 1, wrY + 2, 10, 8, PAL.treeMid);
-                px(wrX + 2, wrY + 2, 6, 2,  PAL.treeLight);
+                px(wrX + 3, wrY + 2, 6, 2,  PAL.treeLight);
                 px(wrX + 4, wrY + 4, 4, 4, PAL.flameGold);
                 px(wrX + 5, wrY + 5, 2, 2, PAL.flameCore);
                 px(wrX + 2, wrY + 3, 1, 1, getFairyLightColor(1));
@@ -1893,33 +2127,35 @@
                 px(wrX + 3, wrY + 11, 2, 3, PAL.crimson);
                 px(wrX + 7, wrY + 11, 2, 3, PAL.crimson);
 
-                // Lower white door recessed panels & brass doorknob
-                px(dx + 7, dy + 35, 6, 16, '#dce1e8');
-                px(dx + 15, dy + 35, 6, 16, '#dce1e8');
-                px(dx + 5, dy + 31, 2, 2, PAL.gold); // doorknob
+                // Symmetrical Lower Recessed Panels (dx+7 w=8, 2px center mullion, dx+17 w=8 -> 5px margin each side)
+                px(dx + 7,  dy + 35, 8, 18, '#d4dbe4');
+                px(dx + 8,  dy + 36, 6, 16, '#e5eaf0');
+                px(dx + 17, dy + 35, 8, 18, '#d4dbe4');
+                px(dx + 18, dy + 36, 6, 16, '#e5eaf0');
+                px(dx + 4,  dy + 31, 2, 2, PAL.gold); // brass doorknob centered on left stile
             } else {
-                // OPEN BACK DOOR: Warm golden hallway interior inviting the cats inside
-                px(dx + 3, dy + 3, dw - 6, dh - 5, '#47251b');
-                px(dx + 5, dy + 5, dw - 10, dh - 7, PAL.flameOrange);
-                px(dx + 8, dy + 10, dw - 16, dh - 12, PAL.flameGold);
-                px(dx + 11, dy + 18, dw - 22, dh - 20, PAL.flameCore);
-                // White door panel swung open to the right on its hinges
-                px(dx + 22, dy + 2, 9, dh - 4, '#dce1e8');
-                px(dx + 23, dy + 3, 7, dh - 6, '#f2f4f7');
+                // OPEN BACK DOOR: Squared warm golden hallway interior inviting the cats inside
+                px(dx + 2, dy + 2, 28, 58, '#47251b');
+                px(dx + 4, dy + 4, 24, 56, PAL.flameOrange);
+                px(dx + 7, dy + 9, 18, 51, PAL.flameGold);
+                px(dx + 10, dy + 16, 12, 44, PAL.flameCore);
+                // White door panel swung cleanly open against right jamb
+                px(dx + 23, dy + 2, 7, 58, '#dce1e8');
+                px(dx + 24, dy + 3, 5, 56, '#f2f4f7');
                 // Wreath visible in profile on the open door leaf
-                px(dx + 24, dy + 12, 5, 10, PAL.treeMid);
+                px(dx + 24, dy + 12, 4, 10, PAL.treeMid);
                 px(dx + 25, dy + 20, 3, 3, PAL.crimson);
             }
 
-            // 4 Snowy Concrete Back Steps + Black Iron Handrail on Left
+            // 4 Snowy Concrete Back Steps centered under the squared door (x=148..204 at top step) + Left Handrail
             const stepsY = [108, 117, 126, 135];
             stepsY.forEach((sy, idx) => {
                 const sw = 56 + idx * 2;
-                const sx = 146 - idx;
+                const sx = 148 - idx;
                 px(sx, sy, sw, 9, idx % 2 === 0 ? '#85838c' : '#75737d');
                 px(sx, sy, sw, 2, '#e8f0f8'); // snow tread edge
-                // Warm golden light spill from door onto steps (brighter when door is open)
-                px(160, sy, 24, 2, backDoorOpen ? 'rgba(255, 246, 214, 0.65)' : 'rgba(244, 180, 27, 0.38)');
+                // Warm golden light spill from centered door onto steps
+                px(164, sy, 24, 2, backDoorOpen ? 'rgba(255, 246, 214, 0.65)' : 'rgba(244, 180, 27, 0.38)');
             });
 
             // Black iron railing on left edge of steps wrapped with Garland & Fairy Lights
@@ -2041,9 +2277,10 @@
             px(0, 138, W, 42, '#c8d6e8');
             px(0, 141, W, 39, '#e1ebf5');
             px(0, 146, W, 34, '#f0f5fa');
-            // Re-draw bottom step over patio
-            px(143, 135, 62, 9, '#75737d');
-            px(143, 135, 62, 2, '#f0f5fa');
+            // Re-draw bottom step over patio (aligned with centered steps sx = 148 - 3 = 145)
+            px(145, 135, 62, 9, '#75737d');
+            px(145, 135, 62, 2, '#f0f5fa');
+            px(164, 135, 24, 2, backDoorOpen ? 'rgba(255, 246, 214, 0.65)' : 'rgba(244, 180, 27, 0.38)');
 
             // Warm Bayer-dithered golden lantern & door glow pooling on the snowy patio around the steps
             for (let gy = 138; gy < 172; gy += 2) {
@@ -2119,8 +2356,9 @@
             // 3. FROSTED WINDOW & EXTERIOR WINTER SCENE
             renderWindow();
 
-            // 4. COMFY ARMCHAIR & PERSON BY THE WINDOW + TURNTABLE CLOSER TO THE FIRE
+            // 4. COMFY ARMCHAIR & PERSON BY THE WINDOW + SIDE TABLE WITH DRINKS + TURNTABLE
             renderComfyChairAndPerson();
+            renderArmchairSideTable();
             renderTurntableTable();
 
             // 5. FRAMED HOLIDAY PORTRAIT ON WALL
@@ -2129,7 +2367,7 @@
             // 6. BRICK CHIMNEY, MANTLE, STOCKINGS & FIREPLACE
             renderFireplace();
 
-            // 7. WOVEN HEARTH RUG & COCOA TRAY
+            // 7. WOVEN HEARTH RUG
             renderRugAndCocoa();
 
             // 8. GRAND PIXEL HOLIDAY TREE & WRAPPED PRESENTS
@@ -2172,27 +2410,55 @@
                 }
             }
 
-            // Crescent Moon
-            px(x + 52, y + 8, 8, 8, PAL.moon);
-            px(x + 50, y + 7, 5, 6, PAL.nightSky1);
+            // Curved Pixel Crescent Moon in Upper-Right Pane
+            const mx = x + 52, my = y + 7;
+            px(mx - 1, my - 1, 10, 11, 'rgba(255, 246, 214, 0.08)');
+            px(mx + 2, my,     3, 1, PAL.moon);
+            px(mx + 4, my + 1, 3, 1, PAL.moon);
+            px(mx + 5, my + 2, 3, 1, PAL.moon);
+            px(mx + 6, my + 3, 3, 3, PAL.moon);
+            px(mx + 5, my + 6, 3, 1, PAL.moon);
+            px(mx + 4, my + 7, 3, 1, PAL.moon);
+            px(mx + 1, my + 8, 4, 1, PAL.moon);
+            // Soft inner crescent rim shading
+            px(mx + 4, my + 2, 1, 1, '#e0cfa2');
+            px(mx + 5, my + 4, 1, 2, '#e0cfa2');
+            px(mx + 4, my + 6, 1, 1, '#e0cfa2');
 
             // Twinkling Stars
-            const stars = [[10, 8], [26, 14], [40, 6], [16, 24], [62, 20]];
+            const stars = [[10, 8], [25, 13], [43, 6], [16, 23], [65, 20]];
             stars.forEach(([sx, sy], i) => {
                 if ((tick + i * 17) % 40 < 32) {
                     px(x + sx, y + sy, 1, 1, '#ffffff');
                 }
             });
 
-            // Distant pine silhouettes & snowy hills
-            for (let tx = 4; tx < w - 4; tx += 11) {
-                const th = 16 + ((tx * 7) % 10);
-                const base = y + h - 8;
-                for (let row = 0; row < th; row++) {
-                    const span = ((row / 2) | 0) + 1;
-                    px(x + tx - span, base - th + row, span * 2, 1, PAL.pineFar);
-                }
+            // Soft distant rolling snow hill ridge behind pines
+            const base = y + h - 8;
+            for (let hx = 0; hx < w; hx += 3) {
+                const hillH = 4 + Math.round(Math.sin(hx * 0.09) * 2);
+                px(x + hx, base - hillH, 3, hillH + 2, '#223552');
             }
+
+            // Distinct, non-overlapping tiered winter pines (framed cleanly within left & right panes)
+            const windowPines = [
+                { tx: 10, th: 21, col: '#13243b', snow: '#7b99bf' },
+                { tx: 24, th: 16, col: PAL.pineFar, snow: '#8dabcf' },
+                { tx: 47, th: 19, col: PAL.pineFar, snow: '#8dabcf' },
+                { tx: 61, th: 23, col: '#13243b', snow: '#7b99bf' }
+            ];
+            windowPines.forEach(({ tx, th, col, snow }) => {
+                for (let row = 0; row < th; row++) {
+                    // Scalloped 3-tier pine silhouette (slender max half-width 5px so neighbors never overlap)
+                    const tierNotch = (row > 4 && row % 6 === 0) ? 1 : 0;
+                    const halfW = Math.min(5, Math.max(1, ((row * 5 / th) | 0) + 1 - tierNotch));
+                    px(x + tx - halfW, base - th + row, halfW * 2 + 1, 1, col);
+                    if (row > 3 && row % 6 === 5) {
+                        px(x + tx - halfW, base - th + row, 2, 1, snow);
+                        px(x + tx + halfW - 1, base - th + row, 2, 1, snow);
+                    }
+                }
+            });
             // Snowbank at bottom of window
             px(x, y + h - 8, w, 8, PAL.snowShade);
             px(x, y + h - 6, w, 6, PAL.snowBright);
@@ -2231,7 +2497,7 @@
         }
 
         function renderComfyChairAndPerson() {
-            const cx = 24, cy = 88;
+            const cx = 20, cy = 88;
             // Soft shadow under chair & footstool
             px(cx - 2, cy + 44, 48, 3, 'rgba(0,0,0,0.45)');
 
@@ -2438,7 +2704,7 @@
 
             if (t === 323) {
                 sfxNekoChime();
-                say('THE END', 'Meow meow meow. Happy Holidays 2026 from Albert, Riley, Willow, Helix & Neko. (Click anywhere to return to the room.)');
+                say('THE END', 'Meow meow meow. Happy Holidays 2026 from Albert, Riley, Willow, Helix & Neko. Click "VIEW HOLIDAY LETTER" to open the card.');
             }
 
             if (t >= 320) {
@@ -2447,52 +2713,94 @@
 
                 ctx.fillStyle = '#5c382c';
                 ctx.font = '18px "Press Start 2P", monospace';
-                ctx.fillText('THE END', W / 2 + 2, H / 2 - 8 + 2);
+                ctx.fillText('THE END', W / 2 + 2, H / 2 - 28 + 2);
 
                 ctx.fillStyle = PAL.gold;
-                ctx.fillText('THE END', W / 2, H / 2 - 8);
+                ctx.fillText('THE END', W / 2, H / 2 - 28);
 
                 ctx.fillStyle = PAL.cream;
                 ctx.font = '7px "Press Start 2P", monospace';
-                ctx.fillText('MEOW MEOW MEOW // HOLIDAYS 2026', W / 2, H / 2 + 16);
+                ctx.fillText('MEOW MEOW MEOW // HOLIDAYS 2026', W / 2, H / 2 - 4);
 
-                if (t >= 355 && ((tick >> 4) & 1)) {
-                    ctx.fillStyle = '#9b92a8';
+                if (t >= 332) {
+                    // Primary 8-Bit Button: VIEW HOLIDAY LETTER (opens Postcard & Letter Modal)
+                    const bx = 72, by = 108, bw = 176, bh = 24;
+                    const pulse = ((tick >> 4) & 1);
+                    px(bx - 2, by + 2, bw + 4, bh, 'rgba(0, 0, 0, 0.7)');
+                    px(bx, by, bw, bh, cutscene.hoverCardBtn ? '#fff6d6' : PAL.gold);
+                    px(bx + 2, by + 2, bw - 4, bh - 4, cutscene.hoverCardBtn ? '#e0384a' : (pulse ? '#d63042' : PAL.crimson));
+                    px(bx + 3, by + 3, bw - 6, 2, 'rgba(255, 255, 255, 0.25)');
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '7px "Press Start 2P", monospace';
+                    ctx.fillText('VIEW HOLIDAY LETTER', W / 2, by + bh / 2 + 1);
+
+                    // Secondary affordance: return straight to the living room
+                    ctx.fillStyle = cutscene.hoverCloseBtn ? PAL.cream : '#9b92a8';
                     ctx.font = '6px "Press Start 2P", monospace';
-                    ctx.fillText('[ CLICK TO RETURN TO LIVING ROOM ]', W / 2, H - 20);
+                    ctx.fillText('[ BACK TO LIVING ROOM ]', W / 2, 152);
                 }
                 ctx.textAlign = 'left';
             }
         }
 
+        function renderArmchairSideTable() {
+            // Cozy pedestal side table tucked right beside the armchair & footstool (x = 67..84)
+            const sx = 67, sy = 116;
+            // Floor shadow
+            px(sx + 2, 133, 14, 2, 'rgba(0,0,0,0.4)');
+            // Turned wooden pedestal column & flared base feet
+            px(sx + 7, sy + 4, 4, 13, '#2b1610');
+            px(sx + 8, sy + 4, 2, 13, PAL.molding);
+            px(sx + 4, 131, 10, 3, '#2b1610');
+            px(sx + 5, 131, 8, 1, PAL.molding);
+            // Warm mahogany round/oval tabletop + dark tray coaster rim
+            px(sx, sy, 18, 4, PAL.moldingHi);
+            px(sx, sy + 3, 18, 1, '#24120d');
+            px(sx + 1, sy - 1, 16, 1, '#3b2016');
+
+            // Mug 1 (Steaming Spiced Cocoa Mug)
+            px(sx + 2, sy - 6, 6, 6, PAL.cream);
+            px(sx + 3, sy - 5, 4, 4, '#265c42');
+            px(sx + 1, sy - 5, 1, 3, PAL.cream); // tiny mug handle
+            // Mug 2 (Amber Apple Juice Glass)
+            px(sx + 11, sy - 5, 5, 5, '#fef3c0');
+            px(sx + 12, sy - 4, 3, 3, PAL.gold);
+
+            // Animated Steam Wisps rising from the hot cocoa
+            const steamOffset = ((tick >> 4) % 4);
+            px(sx + 4, sy - 8 - steamOffset, 1, 2, 'rgba(255,255,255,0.65)');
+            px(sx + 6, sy - 10 - ((steamOffset + 2) % 4), 1, 2, 'rgba(255,255,255,0.45)');
+        }
+
         function renderTurntableTable() {
-            const tx = 84, ty = 108;
-            // Side table legs & top
-            px(tx + 4, ty + 6, 4, 18, '#2b1610');
-            px(tx + 40, ty + 6, 4, 18, '#2b1610');
-            px(tx, ty, 48, 6, PAL.moldingHi);
-            px(tx, ty + 4, 48, 2, PAL.molding);
+            const tx = 88, ty = 108;
+            // Side table legs & top (42px wide so there is clean breathing room next to the armchair side table)
+            px(tx + 3, ty + 6, 4, 18, '#2b1610');
+            px(tx + 35, ty + 6, 4, 18, '#2b1610');
+            px(tx, ty, 42, 6, PAL.moldingHi);
+            px(tx, ty + 4, 42, 2, PAL.molding);
 
             // Turntable base
-            px(tx + 6, ty - 8, 28, 8, '#382c47');
-            px(tx + 6, ty - 8, 28, 2, '#56466b');
+            px(tx + 4, ty - 8, 26, 8, '#382c47');
+            px(tx + 4, ty - 8, 26, 2, '#56466b');
             // Vinyl platter
-            px(tx + 9, ty - 10, 18, 2, '#14121a');
+            px(tx + 7, ty - 10, 17, 2, '#14121a');
             // Spinning label
             const spinColor = (musicPlaying && ((tick >> 2) & 1)) ? PAL.gold : PAL.crimson;
-            px(tx + 15, ty - 10, 6, 2, spinColor);
+            px(tx + 13, ty - 10, 5, 2, spinColor);
             // Tonearm
-            px(tx + 27, ty - 11, 3, 3, '#c7c1d4');
+            px(tx + 24, ty - 11, 3, 3, '#c7c1d4');
             // Little LED indicator
-            px(tx + 30, ty - 5, 2, 2, musicPlaying ? '#38d973' : '#822626');
+            px(tx + 27, ty - 5, 2, 2, musicPlaying ? '#38d973' : '#822626');
 
-            // Stack of vinyl sleeve / books beside turntable
-            px(tx + 36, ty - 11, 8, 11, '#265c42');
-            px(tx + 38, ty - 10, 6, 10, '#c92a3a');
+            // Stack of vinyl sleeves beside turntable
+            px(tx + 32, ty - 11, 7, 11, '#265c42');
+            px(tx + 34, ty - 10, 5, 10, '#c92a3a');
 
             // Floating musical notes when playing
             if (musicPlaying && tick % 28 === 0) {
-                spawnParticle(tx + 18, ty - 14, 'note');
+                spawnParticle(tx + 16, ty - 14, 'note');
             }
         }
 
@@ -2506,21 +2814,39 @@
             px(fx + 1, fy + 1, fw - 2, fh - 2, PAL.gold);
             px(fx + 3, fy + 3, fw - 6, fh - 6, '#1c1829');
 
-            // Mini Pixel Art Family Portrait inside frame
-            px(fx + 4, fy + 4, fw - 8, fh - 8, '#23344d');
-            // Little snowy pines & warm figures
-            px(fx + 6, fy + 16, 6, 10, PAL.crimson);
-            px(fx + 7, fy + 11, 4, 5, '#f5cfa6');
-            px(fx + 14, fy + 19, 6, 7, '#38755b');
-            px(fx + 15, fy + 15, 4, 4, '#f5cfa6');
-            // Tiny gold star above
-            px(fx + 12, fy + 6, 2, 2, PAL.gold);
+            // Mini Pixel Art Family Portrait matching family-2026.jpg (20x26 inner canvas: fx+4..fx+23, fy+4..fy+29)
+            px(fx + 4, fy + 4, 20, 26, '#e8e0d2'); // warm light room wall
+            // White plantation shutters on the right half
+            px(fx + 14, fy + 4, 10, 20, '#f5f2eb');
+            for (let sy = fy + 6; sy < fy + 23; sy += 3) {
+                px(fx + 15, sy, 8, 1, '#cfd6de');
+            }
+            // Background Christmas tree with gold star topper & red ornaments
+            px(fx + 13, fy + 5, 2, 3, PAL.gold);
+            px(fx + 12, fy + 6, 4, 1, PAL.flameCore);
+            px(fx + 12, fy + 8, 4, 4, PAL.treeMid);
+            px(fx + 11, fy + 12, 6, 6, PAL.treeDark);
+            px(fx + 13, fy + 10, 1, 1, PAL.flameGold);
+            px(fx + 14, fy + 13, 2, 1, PAL.crimson);
 
-            // Subtle pulsing "CARD" badge below frame
-            const badgeGlow = ((tick >> 4) & 1) ? PAL.gold : '#fff6d6';
-            px(fx + 4, fy + fh + 3, 20, 7, PAL.crimson);
-            px(fx + 5, fy + fh + 4, 18, 5, badgeGlow);
-            px(fx + 7, fy + fh + 6, 14, 1, PAL.crimson);
+            // Albert on left: white button-up shirt, smiling face & red Santa hat with left white pom-pom
+            px(fx + 5, fy + 17, 9, 13, '#e9eef5');
+            px(fx + 9, fy + 18, 1, 11, '#cbd4e0'); // shirt placket
+            px(fx + 7, fy + 11, 5, 6, '#eeb896');  // face
+            px(fx + 9, fy + 15, 2, 1, '#9e4742');  // big laugh/smile
+            px(fx + 6, fy + 10, 7, 2, '#ffffff');  // fluffy white Santa hat brim
+            px(fx + 6, fy + 7,  6, 3, PAL.crimson); // red Santa hat crown
+            px(fx + 5, fy + 9,  2, 4, PAL.crimson); // hat tail hanging left
+            px(fx + 5, fy + 13, 2, 2, '#ffffff');  // white pom-pom
+
+            // Riley on right: black sweater, smiling face looking up & knit red Santa hat with right pom-pom
+            px(fx + 12, fy + 22, 11, 8, '#1a1921');
+            px(fx + 15, fy + 16, 5, 6, '#f4c6a8'); // face looking up-left
+            px(fx + 15, fy + 19, 1, 1, '#9e4742'); // happy smile
+            px(fx + 17, fy + 14, 5, 2, '#faf5eb'); // white knit hat brim
+            px(fx + 18, fy + 13, 5, 3, PAL.crimson);
+            px(fx + 21, fy + 16, 2, 5, PAL.crimson); // hat tail hanging right
+            px(fx + 20, fy + 21, 2, 2, '#faf5eb'); // white pom-pom
         }
 
         function renderFireplace() {
@@ -2692,26 +3018,11 @@
             px(rx + 5, ry + 4, rw - 10, rh - 8, PAL.gold);
             px(rx + 7, ry + 6, rw - 14, rh - 12, '#8f1d29');
 
-            // Geometric diamond pattern along center of rug
+            // Geometric diamond pattern along center of rug (open and uncluttered for Willow & Helix)
             for (let dx = rx + 18; dx < rx + rw - 18; dx += 18) {
                 px(dx, ry + 10, 6, 4, PAL.gold);
                 px(dx + 2, ry + 9, 2, 6, PAL.cream);
             }
-
-            // Wooden Tray with Hot Cocoa & Apple Juice Mugs (Left corner of rug)
-            const cx = 104, cy = 146;
-            px(cx, cy + 5, 22, 3, '#3b2016');
-            // Mug 1 (Red Cocoa Mug)
-            px(cx + 3, cy, 6, 6, PAL.cream);
-            px(cx + 4, cy + 1, 4, 4, '#265c42');
-            // Mug 2 (Amber Apple Juice Glass)
-            px(cx + 13, cy + 1, 5, 5, '#fef3c0');
-            px(cx + 14, cy + 2, 3, 3, PAL.gold);
-
-            // Animated Steam Wisps
-            const steamOffset = ((tick >> 4) % 4);
-            px(cx + 5, cy - 2 - steamOffset, 1, 2, 'rgba(255,255,255,0.65)');
-            px(cx + 7, cy - 4 - ((steamOffset + 2) % 4), 1, 2, 'rgba(255,255,255,0.45)');
         }
 
         function renderTreeAndGifts() {
@@ -2938,9 +3249,14 @@
             // In Screen 2:
             // 1. On the vertical Christmas Garland column (x: 114..134, y: 21..165)
             // 2. On the Porch Overhang Roof at the top of the garland (y: 20..27, x: 118..202)
-            // 3. On the Snowy Patio (y: 120..165, x: 14..288)
+            // 3. On the Snowy Patio (y: 120..165, x: 14..288) + Back Steps when Back Door is open
             const nearGarlandX = nextX >= 114 && nextX <= 134;
             const onOverhangY = nextY >= 20 && nextY <= 27;
+            const onOpenDoorSteps = backDoorOpen && nextX >= 152 && nextX <= 184 && cat.y >= 96;
+
+            if (onOpenDoorSteps && nextY < 120) {
+                return { x: Math.max(156, Math.min(180, nextX)), y: Math.max(98, Math.min(165, nextY)) };
+            }
 
             if (cat.y < 118) {
                 if (onOverhangY) {
@@ -3000,6 +3316,7 @@
                 if (keysDown['ArrowDown']  || keysDown['KeyS']) ky += 1;
 
                 if (kx !== 0 || ky !== 0) {
+                    doorEntrySequence.active = false;
                     // Automatic jump from right edge of porch overhang to garage roof (or back) with Right/Left key
                     if (currentScreen === 2 && cat.y <= 27 && cat.x >= 198 && cat.x <= 206 && kx > 0) {
                         startCatParabolicJump(cat, 244, 15);
@@ -3044,10 +3361,11 @@
                 const dist = Math.hypot(dx, dy);
                 if (dist > 1.5) {
                     if (Math.abs(dx) > 0.3) cat.dir = dx > 0 ? 1 : -1;
-                    const isClimbingVertical = currentScreen === 2 && cat.y < 120 && Math.abs(dy) > Math.abs(dx);
-                    const speed = isClimbingVertical ? 1.3 : 1.05;
+                    const isClimbingStairs = currentScreen === 2 && doorEntrySequence.active && doorEntrySequence.catId === cat.id && cat.y < 139 && cat.x >= 150;
+                    const isClimbingVertical = currentScreen === 2 && !isClimbingStairs && cat.y < 120 && Math.abs(dy) > Math.abs(dx);
+                    const speed = isClimbingStairs ? 0.82 : (isClimbingVertical ? 1.3 : 1.05);
                     cat.x += (dx / dist) * speed;
-                    cat.y += (dy / dist) * (isClimbingVertical ? speed : speed * 0.82);
+                    cat.y += (dy / dist) * (isClimbingVertical || isClimbingStairs ? speed : speed * 0.82);
                     if (currentScreen < 3 && cat.y >= 120 && (tick % 7 === 0)) {
                         addPawprint(cat.x + 6, cat.y + 11);
                     }
@@ -3098,16 +3416,37 @@
                 updateSingleCat(willow, activeCat === 'willow');
             }
 
-            // Edge-of-driveway walking transitions between Screen 1 and Screen 2, plus walking into the open back door
+            // Edge-of-driveway walking transitions between Screen 1 and Screen 2, plus paced stair-climb into the open back door
             const leadCat = getActiveCatObj();
+            if (currentScreen === 2 && backDoorOpen) {
+                if (doorEntrySequence.active) {
+                    const entryCat = doorEntrySequence.catId === 'helix' ? helix : willow;
+                    const atThreshold = !entryCat.isJumping && entryCat.state !== 'walking' && (!entryCat.waypoints || entryCat.waypoints.length === 0) && entryCat.y >= 92 && entryCat.y <= 102;
+                    if (atThreshold) {
+                        doorEntrySequence.pauseTimer++;
+                        if (doorEntrySequence.pauseTimer >= 18) {
+                            doorEntrySequence.active = false;
+                            switchScreen(3, 'fromDoor');
+                            return;
+                        }
+                    }
+                } else if (!leadCat.isJumping && leadCat.y >= 92 && leadCat.y <= 102 && leadCat.x >= 154 && leadCat.x <= 184) {
+                    // WASD player walked all the way up the steps to the open threshold (strictly y=92..102, never roof y=21)
+                    doorEntrySequence.pauseTimer++;
+                    if (doorEntrySequence.pauseTimer >= 16) {
+                        doorEntrySequence.pauseTimer = 0;
+                        switchScreen(3, 'fromDoor');
+                        return;
+                    }
+                } else {
+                    doorEntrySequence.pauseTimer = 0;
+                }
+            }
             if (currentScreen === 1 && leadCat.x >= 284 && leadCat.dir > 0) {
                 switchScreen(2, 'fromLeft');
                 return;
             } else if (currentScreen === 2 && leadCat.x <= 16 && leadCat.dir < 0 && leadCat.y >= 118) {
                 switchScreen(1, 'fromRight');
-                return;
-            } else if (currentScreen === 2 && backDoorOpen && !leadCat.isJumping && leadCat.y >= 118 && leadCat.y <= 134 && leadCat.x >= 152 && leadCat.x <= 188) {
-                switchScreen(3, 'fromDoor');
                 return;
             } else if (currentScreen === 3 && leadCat.x >= 286 && leadCat.dir > 0) {
                 switchScreen(2, 'fromDoor');
@@ -3520,7 +3859,16 @@
         screenFrame.addEventListener('mousemove', (e) => {
             if (cutscene.active) {
                 hotspotLabel.classList.remove('visible');
-                screenFrame.style.cursor = 'default';
+                if (cutscene.timer >= 332) {
+                    const { x, y } = getCanvasCoords(e);
+                    cutscene.hoverCardBtn = (x >= 72 && x <= 248 && y >= 108 && y <= 132);
+                    cutscene.hoverCloseBtn = (!cutscene.hoverCardBtn && x >= 76 && x <= 244 && y >= 144 && y <= 162);
+                    screenFrame.style.cursor = (cutscene.hoverCardBtn || cutscene.hoverCloseBtn) ? 'pointer' : 'default';
+                } else {
+                    cutscene.hoverCardBtn = false;
+                    cutscene.hoverCloseBtn = false;
+                    screenFrame.style.cursor = 'default';
+                }
                 return;
             }
             const { x, y } = getCanvasCoords(e);
@@ -3546,9 +3894,19 @@
         screenFrame.addEventListener('click', (e) => {
             initAudioContext();
             if (cutscene.active) {
-                if (cutscene.timer >= 290) {
-                    cutscene.active = false;
-                    sfxBlip(580);
+                if (cutscene.timer >= 332) {
+                    const { x, y } = getCanvasCoords(e);
+                    if (x >= 72 && x <= 248 && y >= 108 && y <= 132) {
+                        cutscene.active = false;
+                        cutscene.hoverCardBtn = false;
+                        cutscene.hoverCloseBtn = false;
+                        openCardModal();
+                    } else if (x >= 76 && x <= 244 && y >= 142 && y <= 164) {
+                        cutscene.active = false;
+                        cutscene.hoverCardBtn = false;
+                        cutscene.hoverCloseBtn = false;
+                        sfxBlip(580);
+                    }
                 }
                 return;
             }
@@ -3562,8 +3920,13 @@
                 return;
             }
             // Clicking anywhere on the floor/snow (or overhang roof in Screen 2) walks/climbs the active cat there
+            if (currentScreen === 2 && backDoorOpen && x >= 150 && x <= 202 && y >= 106 && y <= 136) {
+                startBackDoorEntry(getActiveCatObj());
+                return;
+            }
             if (y >= 126) {
                 const cat = getActiveCatObj();
+                doorEntrySequence.active = false;
                 if (currentScreen === 2 && cat.y < 118) {
                     commandCatScreen2Move(cat, x - 9, y - 10);
                 } else {
@@ -3884,9 +4247,8 @@
 
         function updateAmbientAudioForScreen() {
             const btn = document.getElementById('btn-fire-sfx');
-            const prefix = currentScreen < 3 ? 'WIND SFX' : 'FIRE SFX';
             if (btn) {
-                btn.textContent = `${prefix}: ${fireSfxActive ? 'ON' : 'OFF'}`;
+                btn.textContent = `SFX: ${fireSfxActive ? 'ON' : 'OFF'}`;
                 btn.classList.toggle('active-toggle', fireSfxActive);
             }
             if (fireSfxActive && audioCtx) {
@@ -3897,70 +4259,61 @@
         function toggleFireSfx() {
             initAudioContext();
             const btn = document.getElementById('btn-fire-sfx');
-            const prefix = currentScreen < 3 ? 'WIND SFX' : 'FIRE SFX';
             if (!fireSfxActive) {
                 fireSfxActive = true;
                 ambientUserMuted = false;
                 startAmbientSynthForCurrentScreen();
-                btn.textContent = `${prefix}: ON`;
+                btn.textContent = 'SFX: ON';
                 btn.classList.add('active-toggle');
             } else {
                 stopAmbientNodes();
                 fireSfxActive = false;
                 ambientUserMuted = true;
-                btn.textContent = `${prefix}: OFF`;
+                btn.textContent = 'SFX: OFF';
                 btn.classList.remove('active-toggle');
+            }
+        }
+
+        function updateMusicBtnUI() {
+            const btn = document.getElementById('btn-music');
+            if (!btn) return;
+            if (musicPlaying) {
+                btn.textContent = `MUSIC: ${currentTrack + 1}/${TRACKS.length}`;
+                btn.classList.add('active-toggle');
+            } else {
+                btn.textContent = 'MUSIC: OFF';
+                btn.classList.remove('active-toggle');
+            }
+        }
+
+        function cycleMusicAndTrack() {
+            initAudioContext();
+            if (!musicPlaying) {
+                musicPlaying = true;
+                currentTrack = 0;
+                updateMusicBtnUI();
+                startSequencer();
+                say('8-BIT TURNTABLE', `Playing Track 1/${TRACKS.length}: ${TRACKS[0].name}.`);
+            } else if (currentTrack < TRACKS.length - 1) {
+                currentTrack++;
+                updateMusicBtnUI();
+                startSequencer();
+                say('8-BIT TURNTABLE', `Playing Track ${currentTrack + 1}/${TRACKS.length}: ${TRACKS[currentTrack].name}.`);
+            } else {
+                musicPlaying = false;
+                currentTrack = 0;
+                updateMusicBtnUI();
+                stopSequencer();
+                say('8-BIT TURNTABLE', 'Turntable paused. The room settles into quiet warmth.');
             }
         }
 
         function toggleMusicFromScene() {
-            initAudioContext();
-            const btnMusic = document.getElementById('btn-music');
-            if (!musicPlaying) {
-                musicPlaying = true;
-                btnMusic.textContent = 'MUSIC: ON';
-                btnMusic.classList.add('active-toggle');
-                startSequencer();
-                say('8-BIT TURNTABLE', `Now spinning: ${TRACKS[currentTrack].name}.`);
-            } else {
-                currentTrack = (currentTrack + 1) % TRACKS.length;
-                document.getElementById('btn-track').textContent = `TRACK: ${currentTrack + 1}/3`;
-                startSequencer();
-                say('8-BIT TURNTABLE', `Switched record to: ${TRACKS[currentTrack].name}.`);
-            }
+            cycleMusicAndTrack();
         }
 
         // Top Bar Controls
-        document.getElementById('btn-music').addEventListener('click', () => {
-            initAudioContext();
-            musicPlaying = !musicPlaying;
-            const btn = document.getElementById('btn-music');
-            if (musicPlaying) {
-                btn.textContent = 'MUSIC: ON';
-                btn.classList.add('active-toggle');
-                startSequencer();
-                say('8-BIT TURNTABLE', `Playing: ${TRACKS[currentTrack].name}.`);
-            } else {
-                btn.textContent = 'MUSIC: OFF';
-                btn.classList.remove('active-toggle');
-                stopSequencer();
-                say('8-BIT TURNTABLE', 'Turntable paused. The room settles into quiet warmth.');
-            }
-        });
-
-        document.getElementById('btn-track').addEventListener('click', () => {
-            initAudioContext();
-            currentTrack = (currentTrack + 1) % TRACKS.length;
-            document.getElementById('btn-track').textContent = `TRACK: ${currentTrack + 1}/3`;
-            if (!musicPlaying) {
-                musicPlaying = true;
-                const mBtn = document.getElementById('btn-music');
-                mBtn.textContent = 'MUSIC: ON';
-                mBtn.classList.add('active-toggle');
-            }
-            startSequencer();
-            say('8-BIT TURNTABLE', `Track ${currentTrack + 1}: ${TRACKS[currentTrack].name}.`);
-        });
+        document.getElementById('btn-music').addEventListener('click', cycleMusicAndTrack);
 
         document.getElementById('btn-replay-cutscene').addEventListener('click', () => {
             initAudioContext();
@@ -3993,90 +4346,8 @@
         });
 
         // =========================================================================
-        // 8. HOLIDAY POSTCARD MODAL & 16-BIT PIXEL PHOTO RENDERER
+        // 8. HOLIDAY POSTCARD MODAL
         // =========================================================================
-        const photoCanvas = document.getElementById('photo-canvas');
-        const pCtx = photoCanvas.getContext('2d');
-        const photoCaptionEl = document.getElementById('photo-caption');
-
-        const PHOTOS = [
-            { src: '../github/holidays2025/photo1.png', altSrc: 'photo1.png', caption: 'Memory #1 — Cozy Season Snapshots' },
-            { src: '../github/holidays2025/photo2.png', altSrc: 'photo2.png', caption: 'Memory #2 — Holiday Adventures' },
-            { src: '../github/holidays2025/photo3.png', altSrc: 'photo3.png', caption: 'Memory #3 — Winter Smiles' }
-        ];
-
-        const loadedImages = [];
-        let currentPhotoIdx = 0;
-        let pixelFilterOn = true;
-
-        PHOTOS.forEach((p, idx) => {
-            const img = new Image();
-            img.onload = () => {
-                loadedImages[idx] = img;
-                if (idx === currentPhotoIdx) renderModalPhoto();
-            };
-            img.onerror = () => {
-                if (p.altSrc && img.src.indexOf(p.altSrc) === -1) {
-                    img.src = p.altSrc;
-                }
-            };
-            img.src = p.src;
-        });
-
-        function renderModalPhoto() {
-            photoCaptionEl.textContent = PHOTOS[currentPhotoIdx].caption;
-            const img = loadedImages[currentPhotoIdx];
-            const pw = photoCanvas.width;
-            const ph = photoCanvas.height;
-
-            if (!img) {
-                // Fallback Pixel Art Postcard Illustration if image still loading
-                pCtx.fillStyle = '#151c33';
-                pCtx.fillRect(0, 0, pw, ph);
-                pCtx.fillStyle = '#f4b41b';
-                pCtx.font = '16px "Press Start 2P", monospace';
-                pCtx.textAlign = 'center';
-                pCtx.fillText('HAPPY HOLIDAYS 2026', pw / 2, ph / 2);
-                return;
-            }
-
-            if (!pixelFilterOn) {
-                pCtx.imageSmoothingEnabled = true;
-                drawCoverImage(pCtx, img, pw, ph);
-                return;
-            }
-
-            // Authentic 16-Bit Pixel Camera Downsample + Bayer Ordered Quantization
-            const lowW = 96;
-            const lowH = 72;
-            const off = document.createElement('canvas');
-            off.width = lowW;
-            off.height = lowH;
-            const oCtx = off.getContext('2d');
-            drawCoverImage(oCtx, img, lowW, lowH);
-
-            try {
-                const imgData = oCtx.getImageData(0, 0, lowW, lowH);
-                const d = imgData.data;
-                for (let y = 0; y < lowH; y++) {
-                    for (let x = 0; x < lowW; x++) {
-                        const i = (y * lowW + x) * 4;
-                        const bayer = (BAYER4[y & 3][x & 3] - 7.5) * 3.2;
-                        d[i]     = Math.min(255, Math.max(0, ((d[i] + bayer) / 36 | 0) * 36));
-                        d[i + 1] = Math.min(255, Math.max(0, ((d[i + 1] + bayer) / 36 | 0) * 36));
-                        d[i + 2] = Math.min(255, Math.max(0, ((d[i + 2] + bayer) / 36 | 0) * 36));
-                    }
-                }
-                oCtx.putImageData(imgData, 0, 0);
-            } catch (err) {
-                // If local file:// CORS blocks getImageData, low-res nearest-neighbor still works cleanly
-            }
-
-            pCtx.imageSmoothingEnabled = false;
-            pCtx.clearRect(0, 0, pw, ph);
-            pCtx.drawImage(off, 0, 0, lowW, lowH, 0, 0, pw, ph);
-        }
-
         function drawCoverImage(targetCtx, img, w, h) {
             const scale = Math.max(w / img.width, h / img.height);
             const nw = img.width * scale;
@@ -4087,7 +4358,6 @@
         function openCardModal() {
             sfxBlip(720);
             document.getElementById('card-modal').classList.add('open');
-            renderModalPhoto();
         }
 
         function closeCardModal() {
@@ -4129,23 +4399,16 @@
             if (e.target.id === 'card-modal') closeCardModal();
         });
 
-        document.getElementById('btn-prev-photo').addEventListener('click', () => {
-            currentPhotoIdx = (currentPhotoIdx - 1 + PHOTOS.length) % PHOTOS.length;
-            sfxBlip(560);
-            renderModalPhoto();
-        });
-
-        document.getElementById('btn-next-photo').addEventListener('click', () => {
-            currentPhotoIdx = (currentPhotoIdx + 1) % PHOTOS.length;
-            sfxBlip(640);
-            renderModalPhoto();
-        });
-
-        document.getElementById('btn-pixel-filter').addEventListener('click', (e) => {
-            pixelFilterOn = !pixelFilterOn;
-            e.target.textContent = pixelFilterOn ? 'MODE: 16-BIT PIXEL' : 'MODE: CRISP PHOTO';
-            sfxBlip(680);
-            renderModalPhoto();
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (document.getElementById('card-modal').classList.contains('open')) {
+                    closeCardModal();
+                } else if (document.getElementById('neko-modal').classList.contains('open')) {
+                    closeNekoModal();
+                } else if (document.getElementById('skip-modal').classList.contains('open')) {
+                    closeSkipModal();
+                }
+            }
         });
 
         // =========================================================================
